@@ -11,6 +11,11 @@ import { PHONE } from '../data/phone.js';
 
 const { width: W, height: H } = PHONE.body;
 const HX = W / 2, HY = H / 2; // 35.5, 74.3
+// Back layout: camera panel and Qi2 glass panel keep the same margin to the outer edge of the phone,
+// and their corners are concentric with the body corners (R11 − 3.5 = R7.5).
+const BM = 3.5;
+const BACK_R = PHONE.body.cornerRadius - BM;
+const ANT_Y = [36.5, -60]; // centre lines of the two 1 mm antenna breaks in the back plate
 
 // Layout constants shared between parts (keep in one place so the stack stays consistent).
 export const L = {
@@ -18,19 +23,22 @@ export const L = {
   innerW: 66.0, innerH: 143.6, innerR: 8.4,
   // flat back (D13): back surface flush with the camera covers
   zBack: -6.0, zBackGlassIn: -5.35, zMidframe: [2.0, 2.6], zPanel: [2.6, 3.55], zCover: [3.6, 4.3],
-  island: { cx: -17.5, cy: 55.5, w: 30, h: 30, r: 7.5 },
+  // full-width camera panel: 3.5 mm from the top and side edges, 3.5 mm above the upper antenna line
+  island: { cx: 0, cy: (HY - BM + ANT_Y[0] + 0.5 + BM) / 2, w: W - 2 * BM, h: HY - BM - (ANT_Y[0] + 0.5 + BM), r: BACK_R },
+  // frosted glass Qi2/NFC panel between the antenna lines, same 3.5 mm margins
+  rfPanel: { cx: 0, cy: ((ANT_Y[0] - 0.5 - BM) + (ANT_Y[1] + 0.5 + BM)) / 2, w: W - 2 * BM, h: (ANT_Y[0] - 0.5 - BM) - (ANT_Y[1] + 0.5 + BM), r: BACK_R },
+  topSpeaker: { x: 25.5, y: 66.5, w: 13, h: 9.5 },
   camMain: { x: -24.5, y: 62.5 }, camUltra: { x: -24.5, y: 48 }, camTele: { x: -10, y: 62.5 },
   frontCam: { x: 0, y: 65.5 }, prox: { x: 6.5, y: 66 }, fingerprint: { x: 0, y: -49 },
   battery: { cx: 0, cy: -18, w: 62, h: 78, z0: -3.78, z1: 1.85 }, // 5.63 mm, 6000 mAh
   jackX: 14,
   zMid: (-6.0 + 4.3) / 2, // mid-plane of the band (−0.85)
   coil: { x: 0, y: -10 },
-  rfWindowR: 23.5,
 };
 
 // Main board outlines
 const LOWER_BOARD = [
-  [-32.5, 22.5], [32.3, 22.5], [32.3, 62], [26, 70.5], [18, 70.5], [18, 58.5],
+  [-32.5, 22.5], [32.3, 22.5], [32.3, 61], [18, 61], [18, 58.5], // top-right corner left free for the top speaker
   [10, 58.5], [10, 70.5], [-2.5, 70.5], [-2.5, 38.5], [-32.5, 38.5],
 ];
 const UPPER = { cx: 14.9, cy: 40, w: 34.8, h: 35 };
@@ -151,18 +159,18 @@ B.midframe = () => {
 };
 
 B.backPlate = () => {
-  const { cx, cy, w, h, r } = L.island;
+  const i = L.island, g = L.rfPanel;
   const plate = slab(L.glassW, L.glassH, L.glassR, L.zBack, L.zBackGlassIn, M.backAlu(), {
-    holes: [rrHole(w, h, r, cx, cy), circleHole(L.rfWindowR + 0.1, L.coil.x, L.coil.y)],
+    holes: [rrHole(i.w + 0.2, i.h + 0.2, i.r + 0.1, i.cx, i.cy), rrHole(g.w + 0.2, g.h + 0.2, g.r + 0.1, g.cx, g.cy)],
   });
   const line = M.antennaLine();
-  const lines = [36, -60].map((y) => box(L.glassW - 0.6, 1.0, 0, y, L.zBack - 0.01, L.zBackGlassIn - 0.05, line, 0.02));
+  const lines = ANT_Y.map((y) => box(L.glassW - 0.6, 1.0, 0, y, L.zBack - 0.01, L.zBackGlassIn - 0.05, line, 0.02));
   return group(plate, lines);
 };
 
 B.rfWindow = () => {
-  const disc = new THREE.Shape().absarc(L.coil.x, L.coil.y, L.rfWindowR, 0, Math.PI * 2, false);
-  return group(extrude(disc, L.zBack, L.zBackGlassIn, M.rfGlass(), { curveSegments: 64 }));
+  const { cx, cy, w, h, r } = L.rfPanel;
+  return group(slab(w, h, r, L.zBack, L.zBackGlassIn, M.rfGlass(), { cx, cy }));
 };
 
 B.cameraDeco = () => {
@@ -196,7 +204,7 @@ B.antennas = () => {
   }
   // LDS antennas (Wi-Fi/GNSS) near the top inside
   const lds = M.flex(); lds.color.set('#a07a3a');
-  strips.push(box(9, 1.2, 24, 66.5, 0.6, 0.8, lds, 0.05));
+  strips.push(box(9, 1.2, 24, 66.5, 1.45, 1.65, lds, 0.05)); // on top of the top speaker box
   strips.push(box(6, 1.2, -29, 36.8, -1.2, -1.0, lds, 0.05));
   return group(strips);
 };
@@ -393,8 +401,20 @@ B.speakerBottom = () => {
   const spk = box(21, 13, 20, -64.5, -3.2, 1.8, M.speaker(), 4);
   const membrane = slab(10, 6, 2.5, 1.8, 1.85, M.foam(), { cx: 20, cy: -64.5 });
   const holes = [];
-  for (let i = 0; i < 6; i++) holes.push(cylY(0.55, 13 + i * 2.6, -74.5, -73.6, -0.2, M.hole(), 16));
+  for (let i = 0; i < 6; i++) holes.push(cylY(0.55, 13 + i * 2.6, -74.5, -73.6, L.zMid, M.hole(), 16));
   return group(spk, membrane, holes);
+};
+
+// Top stereo speaker (balanced stereo, see D16): boxed driver in the top-right corner,
+// firing through a grille in the top edge, centred in the thickness like the jack.
+B.speakerTop = () => {
+  const { x, y, w, h } = L.topSpeaker;
+  const spk = box(w, h, x, y, -4.8, 1.4, M.speaker(), 3);
+  const membrane = slab(7, 4.5, 1.8, 1.4, 1.44, M.foam(), { cx: x - 1, cy: y - 1 });
+  const port = box(7.5, 2.4, 27, 71.9, L.zMid - 0.9, L.zMid + 0.9, M.speaker(), 0.4);
+  const holes = [];
+  for (let i = 0; i < 4; i++) holes.push(cylY(0.55, 24.0 + i * 2.2, 72.6, 74.5, L.zMid, M.hole(), 16));
+  return group(spk, membrane, port, holes);
 };
 
 B.earpiece = () => group(
@@ -412,31 +432,33 @@ B.jack = () => {
 };
 
 B.mics = () => group(
-  box(3, 2, 5.5, -70.8, -2.0, -1.2, M.shield(), 0.2),
-  cylY(0.4, 5.5, -74.45, -72, -1.6, M.hole(), 12),
+  box(3, 2, 5.5, -70.8, L.zMid - 0.4, L.zMid + 0.4, M.shield(), 0.2),
+  cylY(0.4, 5.5, -74.45, -72, L.zMid, M.hole(), 12),
   box(3, 2, -4, 70.8, L.zMid - 0.5, L.zMid + 0.5, M.shield(), 0.2),
   cylY(0.4, -4, 72, 74.45, L.zMid, M.hole(), 12),
   box(2.4, 2, -5, 67, -4.2, -3.6, M.shield(), 0.2),
 );
 
 B.usbc = () => group(
-  box(9.0, 7.8, 0, -69.9, -1.65, 1.65, M.steel(), 1.5),
-  box(8.4, 0.7, 0, -74.15, -1.3, 1.3, M.hole(), 1.2),
-  box(6.6, 5.5, 0, -70.5, -0.35, 0.35, M.plastic(), 0.1),
+  // centred in the 10.3 mm thickness (L.zMid), like the jack on the top edge
+  box(9.0, 7.8, 0, -69.9, L.zMid - 1.65, L.zMid + 1.65, M.steel(), 1.5),
+  box(8.4, 0.7, 0, -74.15, L.zMid - 1.3, L.zMid + 1.3, M.hole(), 1.2),
+  box(6.6, 5.5, 0, -70.5, L.zMid - 0.35, L.zMid + 0.35, M.plastic(), 0.1),
 );
 
 B.subBoard = () => {
-  const pcb = slab(25, 13, 1.5, -2.8, -2.0, M.pcb(), { cx: -4.5, cy: -65 });
+  const pcb = slab(25, 13, 1.5, -3.65, -2.85, M.pcb(), { cx: -4.5, cy: -65 }); // lowered with the centred USB-C
   const test = (x, y) => Math.abs(x + 4.5) < 11.5 && Math.abs(y + 65) < 5.5 && Math.abs(x) > 5.5 && !(x < -5 && x > -17);
-  const smd = passives(99, 25, test, -2.0);
+  const smd = passives(99, 25, test, -2.85);
   return group(pcb, smd);
 };
 
 B.simTray = () => {
-  const tray = slab(10, 15, 1, -1.9, -0.8, M.steel(), { cx: -11, cy: -66.4 });
-  const cap = box(10.6, 1.4, -11, -73.6, -1.5, 1.5, M.alu(), 0.5);
-  const pin = cylY(0.45, -14.5, -74.45, -74.0, 0, M.hole(), 12);
-  const sim = box(8.8, 12.3, -11, -66, -0.8, -0.76, M.gold(), 0.3);
+  const z = L.zMid; // tray slot and eject hole centred in the thickness
+  const tray = slab(10, 15, 1, z - 1.05, z + 0.05, M.steel(), { cx: -11, cy: -66.4 });
+  const cap = box(10.6, 1.4, -11, -73.6, z - 1.5, z + 1.5, M.alu(), 0.5);
+  const pin = cylY(0.45, -14.5, -74.45, -74.0, z, M.hole(), 12);
+  const sim = box(8.8, 12.3, -11, -66, z + 0.05, z + 0.09, M.gold(), 0.3);
   return group(tray, cap, pin, sim);
 };
 

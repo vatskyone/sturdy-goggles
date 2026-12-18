@@ -14,7 +14,7 @@ export const SPEC_SHEET = [
   ['Mass (target)', '< 200 g (current estimate shown in BOM)'],
   ['Display', '6.1" LTPO AMOLED, 2640 × 1216 (476 ppi), 1–120 Hz, 2000 nits HBM / 3000 nits peak, 2160 Hz PWM + DC-like dimming'],
   ['Cover glass', 'Corning Gorilla Glass Victus 2 (front)'],
-  ['Back', 'Nano-textured anodised aluminium, colour-matched to the band, with a Ø47 mm frosted glass Qi2/NFC window'],
+  ['Back', 'Nano-textured anodised aluminium, colour-matched to the band; full-width flush camera panel and a frosted glass Qi2/NFC panel, both 3.5 mm from the edges'],
   ['SoC', 'Qualcomm Snapdragon 8 Elite (SM8750, TSMC N3E) — 2× Oryon @ 4.32 GHz + 6× Oryon @ 3.53 GHz, Adreno 830, Hexagon NPU, integrated X80 5G modem'],
   ['Memory', '12 GB or 16 GB LPDDR5X-10667, package-on-package on the SoC (one unified pool for CPU/GPU/NPU/ISP)'],
   ['Storage', '256 GB or 512 GB UFS 4.1 (up to ~4.2 GB/s sequential read)'],
@@ -22,7 +22,7 @@ export const SPEC_SHEET = [
   ['Front camera', '32 MP f/2.2 fixed focus, 4K60'],
   ['Battery', '6000 mAh silicon-carbon (23.3 Wh), single cell'],
   ['Charging', '65 W USB PD 3.1 PPS (no proprietary charger needed), 15 W Qi2 magnetic, 5 W reverse wired'],
-  ['Audio', '3.5 mm headphone jack with dedicated Cirrus Logic DAC/amp, stereo speakers, 3 mics'],
+  ['Audio', '3.5 mm headphone jack with dedicated Cirrus Logic DAC/amp, balanced stereo speakers (top + bottom, plus earpiece tweeter), Dolby Atmos, 3 mics'],
   ['Buttons', 'Power (right) · Volume +/− (left) · Two-stage mappable Action key (left, top)'],
   ['Connectivity', '5G sub-6 (no mmWave), Wi-Fi 7 (FastConnect 7900), Bluetooth 6.0, NFC, nano-SIM + eSIM, USB-C 3.2 Gen 1 (DisplayPort alt-mode)'],
   ['Biometrics', 'Ultrasonic under-display fingerprint (Qualcomm 3D Sonic Gen 2), 2D face unlock'],
@@ -104,7 +104,11 @@ export const DECISIONS = [
     detail: '6000 mAh Si-C (23.3 Wh, ≈ 1.75 days typical) keeps the phone at ≈ 197 g. 6800 mAh was considered (≈ 207 g) and rejected for weight.',
   },
   {
-    id: 'D12', status: 'decided', title: 'Back: nano-textured aluminium with a round glass Qi2 window',
-    detail: 'Chosen over an all-glass back and over an aluminium/polymer sandwich. Real metal touch, fingerprint-resistant, no shattered backs; Qi2 + NFC pass through a Ø47 mm frosted glass window, cellular through two polymer antenna lines. ≈ +$1.5 BOM vs glass.',
+    id: 'D16', status: 'open', title: 'Audio: balanced stereo (2 speakers + earpiece) rather than 4 speakers',
+    detail: 'Recommendation: a second boxed speaker in the top corner firing out of the top edge, matched by DSP to the bottom 1115 speaker, with the earpiece as a top tweeter and Dolby Atmos / spatial audio with head tracking. That gives real left/right stereo in landscape for ≈ +$1.4 and 1.6 g. Four speakers (2 top + 2 bottom) would need ≈ 2 cc more volume: about 600 mAh of battery or the jack, plus ≈ $3 and 4 g, for little audible gain, since speakers this close together cannot create real surround; the "surround" effect comes from DSP either way.',
+  },
+  {
+    id: 'D12', status: 'decided', title: 'Back: nano-textured aluminium with a frosted glass Qi2 panel',
+    detail: 'Chosen over an all-glass back and over an aluminium/polymer sandwich. Real metal touch and fingerprint-resistant. Layout: a full-width flush camera panel at the top and a rounded-rectangle frosted glass panel between the two antenna lines (Qi2 + NFC pass through it), both 3.5 mm from the edges with corners concentric to the body. Replaced the first Ø47 mm round window.',
   },
 ];
