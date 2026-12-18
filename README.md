@@ -1,4 +1,4 @@
-# Kestrel — phone concept & 3D visualizer
+# Talo — phone concept & 3D visualizer
 
 A compact 6.1" value-flagship smartphone concept, and an interactive Three.js
 visualizer of every hardware part: exploded view, X-ray, section cuts, a

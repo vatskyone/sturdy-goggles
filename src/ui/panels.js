@@ -53,7 +53,7 @@ export function renderBom(el, onSelect) {
     if (e.target.id === 'bom-csv') {
       const lines = [['id', 'name', 'system', 'status', 'supplier', 'cost_usd', 'mass_g'].join(',')];
       PARTS.forEach((p) => lines.push([p.id, p.name, CATEGORIES[p.cat].label, p.status, p.suppliers?.[0] || '', p.cost || 0, p.mass || 0].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')));
-      download('kestrel-bom.csv', lines.join('\n'), 'text/csv');
+      download('talo-bom.csv', lines.join('\n'), 'text/csv');
     }
   });
   el.addEventListener('change', (e) => { if (e.target.id === 'bom-filter') { filter = e.target.value; draw(); } });

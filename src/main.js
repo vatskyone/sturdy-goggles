@@ -100,8 +100,8 @@ viewer.addEventListener('hover', (e) => {
 
 // ── Top actions ─────────────────────────────────────────────────────────
 $('finish').addEventListener('change', (e) => viewer.setFinish(e.target.value));
-$('btn-shot').addEventListener('click', () => download(`kestrel-${Date.now()}.png`, viewer.screenshot()));
-$('btn-export').addEventListener('click', () => download('kestrel-comments.json', comments.exportJSON()));
+$('btn-shot').addEventListener('click', () => download(`talo-${Date.now()}.png`, viewer.screenshot()));
+$('btn-export').addEventListener('click', () => download('talo-comments.json', comments.exportJSON()));
 $('file-import').addEventListener('change', async (e) => {
   const f = e.target.files[0];
   if (!f) return;

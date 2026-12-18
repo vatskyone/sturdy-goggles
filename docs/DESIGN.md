@@ -1,8 +1,8 @@
-# Kestrel — design rationale (concept rev A)
+# Talo — design rationale (concept rev A)
 
 ## Brief
 
-| Requirement | Kestrel answer |
+| Requirement | Talo answer |
 |---|---|
 | Snapdragon 8 Elite or equivalent, best perf / battery / price | Snapdragon 8 Elite (SM8750). One generation old at launch → ~25% cheaper than 8 Elite Gen 5, excellent sustained efficiency |
 | 12–16 GB RAM, "unified" and efficient | 12 / 16 GB LPDDR5X-10667 stacked on the SoC (one shared pool for CPU/GPU/NPU/ISP) + software memory plan below |
@@ -34,7 +34,10 @@
 * **Back: nano-textured aluminium** with a round Ø47 mm frosted-glass window over the Qi2 coil (also passes NFC)
   and two colour-matched polymer antenna lines. The alignment magnets work through the aluminium.
 
-Still open: **O7 — product name** ("Kestrel" is a placeholder).
+* **Name: Talo** (Finnish for "house"; earlier codename Kestrel). First-pass check found no live electronics mark;
+  formal trademark clearance (USPTO / EUIPO / WIPO), domain and social handles still to do.
+
+All design decisions are now closed.
 The full log lives in `src/data/phone.js` → `DECISIONS` and in the app's *Decisions* tab.
 
 ## Internal layout (Z stack, back → front)
@@ -73,7 +76,7 @@ All cost/mass figures are planning estimates, not supplier quotes.
 
 ## Next steps
 
-1. Choose the product name and colourways (O7).
+1. Formal trademark clearance for "Talo" (class 9), domains and social handles.
 2. Thermal simulation of the vapour chamber for the sustained-performance target.
 3. Antenna simulation with the 4-segment frame layout.
 4. Drop-test FEA of the band + midframe; validate torsional stiffness target.

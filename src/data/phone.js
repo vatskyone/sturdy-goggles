@@ -2,7 +2,7 @@
 // All dimensions in millimetres, mass in grams, cost in USD (estimated BOM at ~500k units/yr).
 
 export const PHONE = {
-  codename: 'Kestrel',
+  codename: 'Talo', // product name (D15); formal trademark clearance pending
   tagline: 'Compact 6.1" value flagship: full-power SoC, triple 50 MP, 3.5 mm jack, all-day+ battery.',
   version: 'Concept rev A — 2026-12-18',
   targetPrice: '$799 (12/256) · $899 (16/512)',
@@ -92,8 +92,8 @@ export const DECISIONS = [
     detail: 'Band and back in the same colour, matte nano-textured back to resist fingerprints. Midnight Blue is the hero colour.',
   },
   {
-    id: 'O7', status: 'open', title: 'Product name',
-    detail: '"Kestrel" is a placeholder. Looking for a 4–5 letter, highly marketable brand name; shortlist under review (needs trademark + domain clearance).',
+    id: 'D15', status: 'decided', title: 'Product name: Talo',
+    detail: 'Chosen over Vyra (pending US class 9 application by another company) and Kova (existing class 9 marks and an accessory brand). Finnish for "house": warm, short, and works as a family brand. First-pass web check only: a formal USPTO / EUIPO / WIPO clearance by a trademark attorney is still required, plus domain and social handles.',
   },
   {
     id: 'D13', status: 'decided', title: 'Flat back, no camera bump: body 10.3 mm',

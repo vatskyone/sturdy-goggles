@@ -1,6 +1,6 @@
 // Comment store (per part + project-level) persisted in localStorage, with JSON export/import
 // so the team can commit review threads to the repo (e.g. docs/comments.json).
-const KEY = 'kestrel.comments.v1';
+const KEY = 'kestrel.comments.v1'; // storage key kept from the codename era so saved comments survive
 const AUTHOR_KEY = 'kestrel.author';
 
 const safe = (fn, fallback) => { try { return fn(); } catch { return fallback; } };
@@ -35,7 +35,7 @@ class CommentStore extends EventTarget {
     this.#save();
   }
   exportJSON() {
-    return JSON.stringify({ format: 'kestrel-comments', version: 1, exported: new Date().toISOString(), comments: this.data }, null, 2);
+    return JSON.stringify({ format: 'talo-comments', version: 1, exported: new Date().toISOString(), comments: this.data }, null, 2);
   }
   importJSON(text) {
     const obj = JSON.parse(text);

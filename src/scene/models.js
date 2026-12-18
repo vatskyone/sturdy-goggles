@@ -107,7 +107,7 @@ function screenTexture() {
     g.font = '200 170px Inter, system-ui, sans-serif'; g.fillText('10:08', w / 2, 360);
     g.font = '500 34px Inter, system-ui, sans-serif'; g.fillText('Friday, December 18', w / 2, 420);
     g.globalAlpha = 0.85; g.font = '700 30px Inter, system-ui, sans-serif';
-    g.fillText('K E S T R E L', w / 2, h - 110);
+    g.fillText('T A L O', w / 2, h - 110);
     g.globalAlpha = 0.6; g.fillRect(w / 2 - 70, h - 40, 140, 6);
     g.globalAlpha = 1;
     // punch hole (5 mm from top, 1.8 mm radius)
