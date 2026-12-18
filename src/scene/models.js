@@ -297,7 +297,7 @@ B.wireless = () => {
   parts.push(ferrite);
   for (let i = 0; i < 9; i++) {
     const r0 = 9 + i * 1.4;
-    parts.push(ring(r0 + 1.05, r0, x, y, -3.6, -3.34, M.copper()));
+    parts.push(ring(r0 + 1.05, r0, x, y, -3.55, -3.34, M.copper()));
   }
   // segmented magnet ring
   const mag = M.magnet();
@@ -306,9 +306,9 @@ B.wireless = () => {
     const s = new THREE.Shape();
     s.absarc(x, y, 27.6, a0, a1, false);
     s.absarc(x, y, 25.4, a1, a0, true);
-    parts.push(extrude(s, -3.62, -3.3, mag));
+    parts.push(extrude(s, -3.56, -3.3, mag));
   }
-  parts.push(box(7, 2.6, x, y - 31.5, -3.62, -3.3, M.magnet(), 0.2)); // orientation magnet
+  parts.push(box(7, 2.6, x, y - 31.5, -3.56, -3.3, M.magnet(), 0.2)); // orientation magnet
   parts.push(box(3, 14, x + 23, y + 18, -3.42, -3.34, M.flex(), 0.05)); // coil flex
   return group(parts);
 };

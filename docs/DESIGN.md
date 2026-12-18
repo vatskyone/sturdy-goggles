@@ -28,7 +28,10 @@
 * **nano-SIM tray + eSIM.**
 * **Aluminium band at launch**, titanium reserved for a future Pro variant.
 
-Still open: **O7 — product name and colourways** (both to be replaced; "Kestrel" and Slate/Bone/Moss are placeholders).
+* **Colourways: Midnight Blue, Burgundy, Ivory** — band and back in matching colour, matte nano-textured back.
+
+Still open: **O7 — product name** ("Kestrel" is a placeholder) and **O8 — back construction**
+(aluminium with a round Qi2 glass window vs. internal aluminium plate + nano-textured polymer skin).
 The full log lives in `src/data/phone.js` → `DECISIONS` and in the app's *Decisions* tab.
 
 ## Internal layout (Z stack, back → front)

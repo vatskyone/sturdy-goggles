@@ -6,18 +6,19 @@ const std = (o) => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, ...o
 const phys = (o) => new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide, ...o });
 
 export const FINISHES = {
-  slate: { band: '#5f666e', glass: '#2a2f35' },
-  bone:  { band: '#c9c2b6', glass: '#d9d3c8' },
-  moss:  { band: '#5e6b55', glass: '#56604f' },
+  // Band (anodised aluminium) and back share one colour; the back is matte nano-textured.
+  midnight: { band: '#22304f', glass: '#1d2a47' },
+  burgundy: { band: '#5e1f2e', glass: '#561b29' },
+  ivory:    { band: '#dcd3bf', glass: '#e4dccb' },
 };
-let finish = FINISHES.slate;
-export const setFinish = (k) => { finish = FINISHES[k] || FINISHES.slate; };
+let finish = FINISHES.midnight;
+export const setFinish = (k) => { finish = FINISHES[k] || FINISHES.midnight; };
 export const getFinish = () => finish;
 
 export const M = {
   alu:        () => phys({ color: finish.band, metalness: 1, roughness: 0.34, clearcoat: 0.3, clearcoatRoughness: 0.4, userData: { finish: 'band' } }),
   aluRaw:     () => std({ color: '#a9b0b8', metalness: 1, roughness: 0.42 }),
-  backGlass:  () => phys({ color: finish.glass, metalness: 0, roughness: 0.55, clearcoat: 1, clearcoatRoughness: 0.6, userData: { finish: 'glass' } }),
+  backGlass:  () => phys({ color: finish.glass, metalness: 0.25, roughness: 0.82, sheen: 0.4, sheenRoughness: 0.9, sheenColor: '#ffffff', userData: { finish: 'glass' } }), // matte nano-texture
   coverGlass: () => phys({ color: '#0d1218', metalness: 0, roughness: 0.04, transparent: true, opacity: 0.28, clearcoat: 0.6, envMapIntensity: 0.45, depthWrite: false }),
   sapphire:   () => phys({ color: '#0b0e12', metalness: 0.2, roughness: 0.03, clearcoat: 1 }),
   lens:       () => phys({ color: '#05070a', metalness: 0.6, roughness: 0.05, clearcoat: 1, iridescence: 0.7, iridescenceIOR: 1.6 }),

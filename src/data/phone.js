@@ -87,7 +87,15 @@ export const DECISIONS = [
     detail: 'Aluminium is lighter, spreads heat better and is cheaper. Grade 5 Ti (+$25–35, +6 g) reserved for a later Pro model.',
   },
   {
-    id: 'O7', status: 'open', title: 'Product name, colours & finishes',
-    detail: 'Change both (decided 2026-12-18): new product name and new colourways to be provided. "Kestrel" and Slate/Bone/Moss remain placeholders until then.',
+    id: 'D11', status: 'decided', title: 'Colourways: Midnight Blue, Burgundy, Ivory',
+    detail: 'Band and back in the same colour, matte nano-textured back to resist fingerprints. Midnight Blue is the hero colour.',
+  },
+  {
+    id: 'O7', status: 'open', title: 'Product name',
+    detail: '"Kestrel" is a placeholder. Looking for a 4–5 letter, highly marketable brand name; shortlist under review (needs trademark + domain clearance).',
+  },
+  {
+    id: 'O8', status: 'open', title: 'Back construction: aluminium vs aluminium/polymer sandwich',
+    detail: 'Option A: aluminium unibody back with a round glass RF window over the Qi2 coil (metal touch, +~$1.5). Option B: internal aluminium plate + nano-textured matte polymer outer skin with the coil between (cheaper, grippy, fingerprint-proof, but the touch surface is plastic). Glass back is no longer the plan.',
   },
 ];
