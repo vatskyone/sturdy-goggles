@@ -8,6 +8,12 @@ export function initInspector(viewer, { openTab }) {
   const el = document.getElementById('inspector');
 
   const commentBlock = (target, title = 'Comments') => {
+    if (comments.shared) {
+      return `<section data-anchor="${target === '_project' ? '_project' : 'part:' + target}"><h3>${title}</h3>
+        <p class="muted shared-note">Comments are shared with everyone who can open this page. Use the comment button in the
+        claude.ai toolbar to see every thread; in comment mode, click any part in 3D to pin a comment on it.</p>
+        <button class="btn primary" data-compose="${target === '_project' ? '_project' : 'part:' + target}">Comment on ${target === '_project' ? 'the project' : 'this part'}</button></section>`;
+    }
     const list = comments.list(target);
     const items = list.length
       ? list.map((c) => `<div class="comment ${c.resolved ? 'resolved' : ''}">
@@ -58,7 +64,7 @@ export function initInspector(viewer, { openTab }) {
       <section><h3>How to use</h3><ul class="notes">
         <li>Click a part in 3D or in the list. Double-click to fly to it.</li>
         <li><b>E</b> explode · <b>X</b> x-ray · <b>L</b> labels · <b>S</b> section · <b>F</b> focus · <b>I</b> isolate · <b>R</b> reset · <b>Esc</b> clear · <b>1–8</b> views</li>
-        <li>Comments are saved in this browser. Use <i>Export comments</i> to share or commit them.</li>
+        <li>${comments.shared ? 'Comments are shared: they live on this page for everyone who can open it.' : 'Comments are saved in this browser. Use <i>Export comments</i> to share or commit them.'}</li>
       </ul></section>
       ${commentBlock('_project', 'Project discussion')}
     </div>`;
@@ -124,6 +130,8 @@ export function initInspector(viewer, { openTab }) {
     }
     if (act === 'hide') { viewer.setPartVisible(id, false); viewer.select(null); }
     if (act === 'clear') viewer.select(null);
+    const comp = t.closest('[data-compose]');
+    if (comp && comments.shared) { comments.shared.compose(comp.dataset.compose, comp); return; }
     const box = t.closest('.comments');
     if (box) {
       const target = box.dataset.target;

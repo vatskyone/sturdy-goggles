@@ -37,7 +37,7 @@ export function renderBom(el, onSelect) {
       </div>
       <table class="bom"><thead><tr>${cols.map(([k, l, n]) => `<th class="${n ? 'num' : ''}" data-k="${k}">${l}${sortKey === k ? (dir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead>
       <tbody>${rows.map((p) => `<tr data-id="${p.id}">
-        <td>${esc(p.name)}${comments.count(p.id) ? ` <span class="muted">💬${comments.count(p.id)}</span>` : ''}</td>
+        <td>${esc(p.name)}${!comments.shared && comments.count(p.id) ? ` <span class="muted">💬${comments.count(p.id)}</span>` : ''}</td>
         <td><span class="dot" style="--c:${CATEGORIES[p.cat].color};display:inline-block;margin-right:6px"></span>${esc(CATEGORIES[p.cat].label)}</td>
         <td><span class="badge ${p.status}">${p.status}</span></td>
         <td class="muted">${esc(p.suppliers?.[0] || '—')}</td>
@@ -64,12 +64,14 @@ export function renderBom(el, onSelect) {
 export function renderDecisions(el) {
   const open = new Set(); // decision ids whose comment form is expanded
   const card = (d) => {
-    const list = comments.list('decision:' + d.id);
-    return `<div class="decision">
+    const list = comments.shared ? [] : comments.list('decision:' + d.id);
+    return `<div class="decision" data-anchor="decision:${d.id}">
       <div class="head"><span class="id">${d.id}</span><span class="badge ${d.status === 'open' ? 'open' : 'selected'}">${d.status}</span></div>
       <h4>${esc(d.title)}</h4><p>${esc(d.detail)}</p>
       ${list.map((c) => `<div class="comment"><div class="meta"><b>${esc(c.author)}</b><span>${when(c.ts)}</span></div><div class="body">${esc(c.text)}</div></div>`).join('')}
-      ${open.has(d.id)
+      ${comments.shared
+        ? `<div><button class="linkish" data-compose="decision:${d.id}">Comment</button></div>`
+        : open.has(d.id)
         ? `<form class="comment-form" data-decision="${d.id}"><textarea name="text" placeholder="Comment on ${d.id}…" required></textarea>
             <div class="row2"><input name="author" placeholder="Your name" value="${esc(comments.author)}" />
             <button class="btn primary" type="submit">Comment</button></div></form>`
@@ -87,6 +89,8 @@ export function renderDecisions(el) {
       <div class="decisions">${DECISIONS.filter((d) => d.status !== 'open').map(card).join('')}</div>`;
   };
   el.addEventListener('click', (e) => {
+    const comp = e.target.closest('[data-compose]');
+    if (comp && comments.shared) { comments.shared.compose(comp.dataset.compose, comp); return; }
     const id = e.target.dataset.comment;
     if (!id) return;
     open.add(id);

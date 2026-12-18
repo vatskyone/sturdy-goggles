@@ -174,7 +174,9 @@ export class Viewer extends EventTarget {
       const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]);
       down = null;
       if (moved > 4) return;
-      this.select(pick(e));
+      const id = pick(e);
+      if (this.commentMode) { this.dispatchEvent(new CustomEvent('commentpick', { detail: { id, x: e.pageX, y: e.pageY } })); return; }
+      this.select(id);
     });
     el.addEventListener('pointermove', (e) => {
       if (e.buttons) return;
@@ -321,6 +323,17 @@ export class Viewer extends EventTarget {
   }
 
   /** Local (unexploded) dimensions of a part in mm. */
+  /** Page coordinates of a part's centre (exploded position included), or null when off-screen or hidden. */
+  partScreenPoint(id) {
+    const p = this.parts.get(id);
+    if (!p || !this.#visible(id)) return null;
+    const v = p.root.localToWorld(p.center.clone());
+    if (this.section.enabled && this.clipPlane.distanceToPoint(v) < 0) return null;
+    v.project(this.camera);
+    if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return null;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    return { x: r.left + window.scrollX + ((v.x + 1) / 2) * r.width, y: r.top + window.scrollY + ((1 - v.y) / 2) * r.height };
+  }
   partSize(id) { return this.parts.get(id).size; }
 
   setView(name, animate = true) {

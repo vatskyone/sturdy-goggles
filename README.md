@@ -33,8 +33,11 @@ site in `dist/` that can be hosted anywhere (GitHub Pages, any file server).
 | Views | **1–8** — front, back, left, right, top, bottom, iso, iso-back |
 | Reset | **R** · **Esc** clears selection |
 
-Comments are stored in your browser. Use **Export comments** to download them as JSON (e.g. to commit
-under `docs/`) and **Import** to merge someone else's file.
+On the hosted claude.ai page, comments are **shared**: they live in the page's comment store, and
+everyone who can open the page sees the same threads. A thread can pin to a part in 3D (in comment
+mode, click the part), to a decision card, or to the whole project (see `src/ui/shared-comments.js`).
+Run locally, comments are stored in your browser instead. Use **Export comments** to download them
+as JSON (e.g. to commit under `docs/`) and **Import** to merge someone else's file.
 
 ## Project layout
 

@@ -5,6 +5,7 @@ import { initSidebar } from './ui/sidebar.js';
 import { initInspector } from './ui/inspector.js';
 import { renderSpec, renderBom, renderDecisions, download, toast, framed } from './ui/panels.js';
 import { comments } from './ui/store.js';
+import { initSharedComments } from './ui/shared-comments.js';
 
 const $ = (id) => document.getElementById(id);
 document.getElementById('version').textContent = PHONE.version;
@@ -14,7 +15,9 @@ window.viewer = viewer; // handy for debugging from the console
 
 // ── Tabs / overlay panels ────────────────────────────────────────────────
 const panels = { spec: $('panel-spec'), bom: $('panel-bom'), decisions: $('panel-decisions') };
+let currentTab = 'viewer';
 function openTab(name) {
+  currentTab = name;
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
   for (const [k, el] of Object.entries(panels)) el.hidden = k !== name;
   const inViewer = name === 'viewer';
@@ -103,6 +106,13 @@ $('finish').addEventListener('change', (e) => viewer.setFinish(e.target.value));
 $('btn-shot').addEventListener('click', () => download(`talo-${Date.now()}.png`, viewer.screenshot()));
 $('btn-export').addEventListener('click', () => download('talo-comments.json', comments.exportJSON()));
 if (framed) { $('btn-shot').hidden = true; $('btn-export').textContent = 'Copy comments'; }
+// Hosted on claude.ai with shared comments: the local export/import no longer applies.
+comments.addEventListener('change', () => {
+  const shared = !!comments.shared;
+  $('btn-export').hidden = shared;
+  $('btn-import').hidden = shared;
+});
+initSharedComments(viewer, { openTab, activeTab: () => currentTab });
 $('file-import').addEventListener('change', async (e) => {
   const f = e.target.files[0];
   if (!f) return;

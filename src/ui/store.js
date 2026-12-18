@@ -14,6 +14,9 @@ class CommentStore extends EventTarget {
     safe(() => localStorage.setItem(KEY, JSON.stringify(this.data)));
     this.dispatchEvent(new Event('change'));
   }
+  /** Set by shared-comments.js on the hosted viewer: { compose(anchor, at) } or null. */
+  shared = null;
+  setShared(v) { this.shared = v; this.dispatchEvent(new Event('change')); }
   get author() { return safe(() => localStorage.getItem(AUTHOR_KEY), null) || ''; }
   set author(v) { safe(() => localStorage.setItem(AUTHOR_KEY, v)); }
 

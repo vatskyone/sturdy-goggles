@@ -261,3 +261,9 @@ table.bom tfoot td { font-weight: 700; border-top: 1px solid var(--line-2); bord
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+
+/* Shared comments (hosted on claude.ai) */
+.shared-note { font-size: 11.5px; line-height: 1.5; margin: 0 0 10px; }
+body.comment-mode #viewport canvas { cursor: crosshair !important; }
+body.comment-mode [data-anchor]:hover, body.comment-mode #part-tree .row:hover { outline: 1px dashed #4fd8c9; outline-offset: 2px; }
+label[hidden] { display: none !important; }
