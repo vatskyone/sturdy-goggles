@@ -32,7 +32,7 @@
 * **Colourways: Midnight Blue, Burgundy, Ivory** — band and back in matching colour, matte nano-textured back.
 
 * **Back: nano-textured aluminium** with a full-width flush camera panel and a rounded-rectangle frosted-glass panel over the Qi2 coil (also passes NFC), both 3.5 mm from the edges
-* **Audio (proposed, D16):** balanced stereo: bottom 1115 speaker + new top speaker firing out of the top edge, earpiece as a top tweeter, Dolby Atmos
+* **Audio (decided, D16):** balanced stereo: bottom 1115 speaker + new top speaker firing out of the top edge, earpiece as a top tweeter, Dolby Atmos
   and two colour-matched polymer antenna lines. The alignment magnets work through the aluminium.
 
 * **Name: Talo** (Finnish for "house"; earlier codename Kestrel). First-pass check found no live electronics mark;

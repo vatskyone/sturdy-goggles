@@ -104,8 +104,8 @@ export const DECISIONS = [
     detail: '6000 mAh Si-C (23.3 Wh, ≈ 1.75 days typical) keeps the phone at ≈ 197 g. 6800 mAh was considered (≈ 207 g) and rejected for weight.',
   },
   {
-    id: 'D16', status: 'open', title: 'Audio: balanced stereo (2 speakers + earpiece) rather than 4 speakers',
-    detail: 'Recommendation: a second boxed speaker in the top corner firing out of the top edge, matched by DSP to the bottom 1115 speaker, with the earpiece as a top tweeter and Dolby Atmos / spatial audio with head tracking. That gives real left/right stereo in landscape for ≈ +$1.4 and 1.6 g. Four speakers (2 top + 2 bottom) would need ≈ 2 cc more volume: about 600 mAh of battery or the jack, plus ≈ $3 and 4 g, for little audible gain, since speakers this close together cannot create real surround; the "surround" effect comes from DSP either way.',
+    id: 'D16', status: 'decided', title: 'Audio: balanced stereo (2 speakers + earpiece) rather than 4 speakers',
+    detail: 'Approved: a second boxed speaker in the top corner firing out of the top edge, matched by DSP to the bottom 1115 speaker, with the earpiece as a top tweeter and Dolby Atmos / spatial audio with head tracking. That gives real left/right stereo in landscape for ≈ +$1.4 and 1.6 g. Four speakers (2 top + 2 bottom) would need ≈ 2 cc more volume: about 600 mAh of battery or the jack, plus ≈ $3 and 4 g, for little audible gain, since speakers this close together cannot create real surround; the "surround" effect comes from DSP either way.',
   },
   {
     id: 'D12', status: 'decided', title: 'Back: nano-textured aluminium with a frosted glass Qi2 panel',

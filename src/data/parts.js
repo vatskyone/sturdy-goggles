@@ -423,7 +423,7 @@ export const PARTS = [
   },
   {
     id: 'speakerTop', name: 'Top speaker', cat: 'audio', explode: [0, 8, -10],
-    cost: 1.4, mass: 1.6, status: 'candidate', label: true,
+    cost: 1.4, mass: 1.6, status: 'selected', label: true,
     summary: 'Second boxed speaker in the top-right corner, firing through a grille in the top edge: balanced stereo with the bottom speaker.',
     specs: [
       ['Driver', '9 × 13 mm, 0.9 W RMS'],
@@ -433,7 +433,7 @@ export const PARTS = [
     ],
     suppliers: ['AAC Technologies', 'Goertek'],
     notes: [
-      'Proposed in D16. Takes the top-right corner of the main board, which was trimmed to make room.',
+      'Decided (D16): balanced stereo instead of four speakers. Takes the top-right corner of the main board, which was trimmed to make room.',
       'Real stereo in landscape: one speaker at each end, both firing sideways out of the edges rather than one edge and one earpiece slit.',
     ],
   },
