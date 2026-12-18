@@ -11,7 +11,7 @@ export const PHONE = {
 
 export const SPEC_SHEET = [
   ['Form factor', '148.6 × 71.0 × 10.3 mm, completely flat back (no camera bump — lies flat, no wobble), rounded aluminium side band'],
-  ['Mass (target)', '≤ 209 g (current estimate shown in BOM)'],
+  ['Mass (target)', '< 200 g (current estimate shown in BOM)'],
   ['Display', '6.1" LTPO AMOLED, 2640 × 1216 (476 ppi), 1–120 Hz, 2000 nits HBM / 3000 nits peak, 2160 Hz PWM + DC-like dimming'],
   ['Cover glass', 'Corning Gorilla Glass Victus 2 (front)'],
   ['Back', 'Nano-textured anodised aluminium, colour-matched to the band, with a Ø47 mm frosted glass Qi2/NFC window'],
@@ -20,7 +20,7 @@ export const SPEC_SHEET = [
   ['Storage', '256 GB or 512 GB UFS 4.1 (up to ~4.2 GB/s sequential read)'],
   ['Rear cameras', '50 MP main 1/1.3" f/1.7 sensor-shift OIS · 50 MP ultrawide 14 mm f/2.0 AF · 50 MP 3.5× periscope 85 mm f/2.6 OIS'],
   ['Front camera', '32 MP f/2.2 fixed focus, 4K60'],
-  ['Battery', '6800 mAh silicon-carbon (26.4 Wh), single cell'],
+  ['Battery', '6000 mAh silicon-carbon (23.3 Wh), single cell'],
   ['Charging', '65 W USB PD 3.1 PPS (no proprietary charger needed), 15 W Qi2 magnetic, 5 W reverse wired'],
   ['Audio', '3.5 mm headphone jack with dedicated Cirrus Logic DAC/amp, stereo speakers, 3 mics'],
   ['Buttons', 'Power (right) · Volume +/− (left) · Two-stage mappable Action key (left, top)'],
@@ -97,7 +97,11 @@ export const DECISIONS = [
   },
   {
     id: 'D13', status: 'decided', title: 'Flat back, no camera bump: body 10.3 mm',
-    detail: 'Body thickened from 8.6 to 10.3 mm so the camera covers sit flush with the back; the phone lies flat and does not wobble. Camera system unchanged. The extra depth grows the battery from 5500 to 6800 mAh (+17 g).',
+    detail: 'Body thickened from 8.6 to 10.3 mm so the camera covers sit flush with the back; the phone lies flat and does not wobble. Camera system unchanged. The extra depth allowed a bigger battery (see D14).',
+  },
+  {
+    id: 'D14', status: 'decided', title: 'Battery: 6000 mAh to stay under 200 g',
+    detail: '6000 mAh Si-C (23.3 Wh, ≈ 1.75 days typical) keeps the phone at ≈ 197 g. 6800 mAh was considered (≈ 207 g) and rejected for weight.',
   },
   {
     id: 'D12', status: 'decided', title: 'Back: nano-textured aluminium with a round glass Qi2 window',

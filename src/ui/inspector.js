@@ -47,7 +47,7 @@ export function initInspector(viewer, { openTab }) {
       </div>
       <div class="metrics">
         <div class="metric"><div class="k">BOM est.</div><div class="v">${money(cost, 0)}</div><div class="s">${esc(PHONE.targetPrice.split('·')[0])}</div></div>
-        <div class="metric"><div class="k">Mass est.</div><div class="v">${grams(mass)}</div><div class="s">target ≤ 209 g</div></div>
+        <div class="metric"><div class="k">Mass est.</div><div class="v">${grams(mass)}</div><div class="s">target < 200 g</div></div>
         <div class="metric"><div class="k">Open items</div><div class="v">${open}</div><div class="s">decisions</div></div>
       </div>
       <section><h3>BOM cost by system</h3><div class="bars">${bars}</div>

@@ -21,8 +21,9 @@ export const L = {
   island: { cx: -17.5, cy: 55.5, w: 30, h: 30, r: 7.5 },
   camMain: { x: -24.5, y: 62.5 }, camUltra: { x: -24.5, y: 48 }, camTele: { x: -10, y: 62.5 },
   frontCam: { x: 0, y: 65.5 }, prox: { x: 6.5, y: 66 }, fingerprint: { x: 0, y: -49 },
-  battery: { cx: 0, cy: -18, w: 62, h: 78, z0: -4.55, z1: 1.85 },
+  battery: { cx: 0, cy: -18, w: 62, h: 78, z0: -3.78, z1: 1.85 }, // 5.63 mm, 6000 mAh
   jackX: 14,
+  zMid: (-6.0 + 4.3) / 2, // mid-plane of the band (−0.85)
   coil: { x: 0, y: -10 },
   rfWindowR: 23.5,
 };
@@ -122,7 +123,7 @@ function batteryTexture() {
     g.fillStyle = '#e8eaed'; g.textAlign = 'left';
     g.font = '700 44px Inter, system-ui, sans-serif'; g.fillText('Li-ion Si-C', 70, 110);
     g.font = '500 30px Inter, system-ui, sans-serif';
-    ['6800 mAh  ·  26.4 Wh', '3.88 V nominal  ·  4.48 V max', 'Model KB-6800SC', '', 'Do not puncture · Do not heat above 60 °C', 'Stretch-release tabs: pull slowly ↓']
+    ['6000 mAh  ·  23.3 Wh', '3.88 V nominal  ·  4.48 V max', 'Model KB-6000SC', '', 'Do not puncture · Do not heat above 60 °C', 'Stretch-release tabs: pull slowly ↓']
       .forEach((t, i) => g.fillText(t, 70, 180 + i * 48));
     g.strokeStyle = '#7bdc65'; g.lineWidth = 6; g.strokeRect(70, 520, 150, 80); g.fillRect(220, 545, 14, 30);
     g.fillStyle = '#7bdc65'; g.fillRect(80, 530, 100, 60);
@@ -402,19 +403,19 @@ B.earpiece = () => group(
 );
 
 B.jack = () => {
-  const x = L.jackX;
-  const housing = box(6.2, 13.5, x, 65.8, -2.2, 2.0, M.plastic(), 0.6);
-  const sleeve = cylY(2.05, x, 70, 72.8, -0.1, M.gold(), 28);
-  const hole = cylY(1.78, x, 71, 74.45, -0.1, M.hole(), 28);
-  const contacts = [61, 63, 65, 67].map((yy) => box(6.8, 0.6, x, yy, 1.2, 1.5, M.gold(), 0.05));
+  const x = L.jackX, z = L.zMid; // opening centred between front and back edges of the top face
+  const housing = box(6.2, 13.5, x, 65.8, z - 2.1, z + 2.1, M.plastic(), 0.6);
+  const sleeve = cylY(2.05, x, 70, 72.8, z, M.gold(), 28);
+  const hole = cylY(1.78, x, 71, 74.45, z, M.hole(), 28);
+  const contacts = [61, 63, 65, 67].map((yy) => box(6.8, 0.6, x, yy, z + 1.3, z + 1.6, M.gold(), 0.05));
   return group(housing, sleeve, hole, contacts);
 };
 
 B.mics = () => group(
   box(3, 2, 5.5, -70.8, -2.0, -1.2, M.shield(), 0.2),
   cylY(0.4, 5.5, -74.45, -72, -1.6, M.hole(), 12),
-  box(3, 2, -4, 70.8, -0.6, 0.4, M.shield(), 0.2),
-  cylY(0.4, -4, 72, 74.45, -0.1, M.hole(), 12),
+  box(3, 2, -4, 70.8, L.zMid - 0.5, L.zMid + 0.5, M.shield(), 0.2),
+  cylY(0.4, -4, 72, 74.45, L.zMid, M.hole(), 12),
   box(2.4, 2, -5, 67, -4.2, -3.6, M.shield(), 0.2),
 );
 
