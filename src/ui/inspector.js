@@ -128,7 +128,11 @@ export function initInspector(viewer, { openTab }) {
     if (box) {
       const target = box.dataset.target;
       if (t.dataset.resolve) comments.toggleResolved(target, t.dataset.resolve);
-      if (t.dataset.delete && confirm('Delete this comment?')) comments.remove(target, t.dataset.delete);
+      if (t.dataset.delete) {
+        // two-step delete (no confirm() dialogs: they are blocked in the hosted viewer)
+        if (t.dataset.armed) comments.remove(target, t.dataset.delete);
+        else { t.dataset.armed = '1'; t.textContent = 'Confirm delete'; setTimeout(() => { if (t.isConnected) { delete t.dataset.armed; t.textContent = 'Delete'; } }, 3000); }
+      }
     }
   });
   el.addEventListener('submit', (e) => {

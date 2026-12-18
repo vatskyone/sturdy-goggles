@@ -1,7 +1,7 @@
 // Overlay panels: spec sheet, bill of materials, decision log.
 import { PARTS } from '../data/parts.js';
 import { PHONE, SPEC_SHEET, CATEGORIES, DECISIONS } from '../data/phone.js';
-import { esc, money, grams } from './format.js';
+import { esc, money, grams, when } from './format.js';
 import { comments } from './store.js';
 
 export function renderSpec(el) {
@@ -32,7 +32,7 @@ export function renderBom(el, onSelect) {
         Typical retail ≈ 1.8–2.1× BOM → supports the ${esc(PHONE.targetPrice.split('·')[0].trim())} price point.</p>
       <div class="bom-tools">
         <select id="bom-filter"><option value="">All systems</option>${Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}" ${k === filter ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}</select>
-        <button class="btn" id="bom-csv">Download CSV</button>
+        <button class="btn" id="bom-csv">${framed ? 'Copy CSV' : 'Download CSV'}</button>
         <span class="muted">${rows.length} parts · click a row to inspect it in 3D</span>
       </div>
       <table class="bom"><thead><tr>${cols.map(([k, l, n]) => `<th class="${n ? 'num' : ''}" data-k="${k}">${l}${sortKey === k ? (dir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead>
@@ -62,35 +62,78 @@ export function renderBom(el, onSelect) {
 }
 
 export function renderDecisions(el) {
-  const card = (d) => `<div class="decision">
+  const open = new Set(); // decision ids whose comment form is expanded
+  const card = (d) => {
+    const list = comments.list('decision:' + d.id);
+    return `<div class="decision">
       <div class="head"><span class="id">${d.id}</span><span class="badge ${d.status === 'open' ? 'open' : 'selected'}">${d.status}</span></div>
       <h4>${esc(d.title)}</h4><p>${esc(d.detail)}</p>
-      <div class="muted" style="font-size:11px">💬 ${comments.count('decision:' + d.id)} open comment(s) ·
-        <button class="linkish" data-comment="${d.id}">Comment</button></div></div>`;
+      ${list.map((c) => `<div class="comment"><div class="meta"><b>${esc(c.author)}</b><span>${when(c.ts)}</span></div><div class="body">${esc(c.text)}</div></div>`).join('')}
+      ${open.has(d.id)
+        ? `<form class="comment-form" data-decision="${d.id}"><textarea name="text" placeholder="Comment on ${d.id}…" required></textarea>
+            <div class="row2"><input name="author" placeholder="Your name" value="${esc(comments.author)}" />
+            <button class="btn primary" type="submit">Comment</button></div></form>`
+        : `<div><button class="linkish" data-comment="${d.id}">Add comment</button></div>`}
+    </div>`;
+  };
   const draw = () => {
+    const openItems = DECISIONS.filter((d) => d.status === 'open');
     el.innerHTML = `
       <h1>Decision log</h1>
       <p class="lead">What has been agreed, and what still needs a call. Open items carry a recommendation; comment to push back or decide.</p>
       <h3 class="muted" style="margin:0 0 10px">Open</h3>
-      <div class="decisions">${DECISIONS.filter((d) => d.status === 'open').map(card).join('')}</div>
+      ${openItems.length ? `<div class="decisions">${openItems.map(card).join('')}</div>` : '<p class="empty">No open decisions — everything below is locked.</p>'}
       <h3 class="muted" style="margin:24px 0 10px">Decided</h3>
       <div class="decisions">${DECISIONS.filter((d) => d.status !== 'open').map(card).join('')}</div>`;
   };
   el.addEventListener('click', (e) => {
     const id = e.target.dataset.comment;
     if (!id) return;
-    const text = prompt(`Comment on ${id}:`);
-    if (text?.trim()) comments.add('decision:' + id, text.trim(), comments.author || 'Anonymous');
+    open.add(id);
+    draw();
+    el.querySelector(`form[data-decision="${id}"] textarea`)?.focus();
+  });
+  el.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.target, id = f.dataset.decision, text = f.text.value.trim();
+    if (!text) return;
+    const author = f.author.value.trim() || 'Anonymous';
+    comments.author = author;
+    open.delete(id);
+    comments.add('decision:' + id, text, author);
   });
   comments.addEventListener('change', draw);
   draw();
 }
 
+/** True when running inside a sandboxed host frame (e.g. a shared claude.ai link), where downloads are blocked. */
+export const framed = (() => { try { return window.self !== window.top; } catch { return true; } })();
+
 export function download(name, content, type = 'application/json') {
+  if (framed) {
+    // Downloads are blocked in the hosted viewer: copy text to the clipboard instead.
+    if (typeof content === 'string' && !content.startsWith('data:')) {
+      navigator.clipboard.writeText(content).then(
+        () => toast(`${name} copied to clipboard`),
+        () => toast('Saving files is blocked here — run the app locally to download'),
+      );
+    } else toast('Saving images is not available in the hosted viewer');
+    return;
+  }
   const a = document.createElement('a');
   a.href = typeof content === 'string' && content.startsWith('data:') ? content : URL.createObjectURL(new Blob([content], { type }));
   a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
+}
+
+let toastTimer;
+export function toast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
 }

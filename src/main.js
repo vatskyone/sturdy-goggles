@@ -3,7 +3,7 @@ import { PHONE } from './data/phone.js';
 import { partById } from './data/parts.js';
 import { initSidebar } from './ui/sidebar.js';
 import { initInspector } from './ui/inspector.js';
-import { renderSpec, renderBom, renderDecisions, download } from './ui/panels.js';
+import { renderSpec, renderBom, renderDecisions, download, toast, framed } from './ui/panels.js';
 import { comments } from './ui/store.js';
 
 const $ = (id) => document.getElementById(id);
@@ -102,11 +102,12 @@ viewer.addEventListener('hover', (e) => {
 $('finish').addEventListener('change', (e) => viewer.setFinish(e.target.value));
 $('btn-shot').addEventListener('click', () => download(`talo-${Date.now()}.png`, viewer.screenshot()));
 $('btn-export').addEventListener('click', () => download('talo-comments.json', comments.exportJSON()));
+if (framed) { $('btn-shot').hidden = true; $('btn-export').textContent = 'Copy comments'; }
 $('file-import').addEventListener('change', async (e) => {
   const f = e.target.files[0];
   if (!f) return;
-  try { alert(`Imported ${comments.importJSON(await f.text())} new comment(s).`); }
-  catch (err) { alert(`Could not import: ${err.message}`); }
+  try { toast(`Imported ${comments.importJSON(await f.text())} new comment(s)`); }
+  catch (err) { toast(`Could not import: ${err.message}`); }
   e.target.value = '';
 });
 
