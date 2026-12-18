@@ -1,0 +1,68 @@
+# Kestrel — design rationale (concept rev A)
+
+## Brief
+
+| Requirement | Kestrel answer |
+|---|---|
+| Snapdragon 8 Elite or equivalent, best perf / battery / price | Snapdragon 8 Elite (SM8750). One generation old at launch → ~25% cheaper than 8 Elite Gen 5, excellent sustained efficiency |
+| 12–16 GB RAM, "unified" and efficient | 12 / 16 GB LPDDR5X-10667 stacked on the SoC (one shared pool for CPU/GPU/NPU/ISP) + software memory plan below |
+| 256–512 GB fast storage | UFS 4.1, 256 / 512 GB |
+| OLED, high definition, ≤ ~6" | 6.1" LTPO AMOLED 2640 × 1216 (476 ppi), 1–120 Hz |
+| Aluminium/titanium frame, iPhone X-like form | 7000-series aluminium band with rounded sides; titanium kept as upgrade path |
+| ≥ 3 lenses, ≥ 40 MP each, coated optics, OIS/IBIS | 50 MP main 1/1.3" (sensor-shift OIS) · 50 MP ultrawide · 50 MP 3.5× periscope (OIS). ALD multi-layer AR coatings, sapphire covers |
+| 3.5 mm jack | Sealed TRRS jack on the top edge + dedicated Cirrus Logic DAC |
+| USB-C fast charging | 65 W USB PD 3.1 PPS (standard chargers), 15 W Qi2 magnetic |
+| 4000–5000 mAh+ | 5500 mAh silicon-carbon cell (21.3 Wh) |
+| Physical buttons + mappable key | Power (right), Vol +/− and Action key (left) |
+
+## Decided (with the user, 2026-12-18)
+
+* **6.1" / 8.6 mm** body (148.6 × 71.0 mm) — best balance of compactness vs. battery, jack and periscope.
+* **Wide + Ultrawide + Periscope** camera trio, all 50 MP (no 40 MP sensors exist in the market; 50 MP is the standard).
+* **Value-flagship positioning, $799–899.**
+* **Web visualizer in this repo** (this project).
+
+Open decisions with recommendations live in `src/data/phone.js` → `DECISIONS` and in the app's *Decisions* tab.
+
+## Internal layout (Z stack, back → front)
+
+| z (mm) | Layer |
+|---|---|
+| −6.0 … −4.3 | Camera island + sapphire covers (1.7 mm bump) |
+| −4.3 … −3.65 | Back glass (Gorilla Glass 7i, frosted) |
+| −3.65 … −3.3 | Qi2 coil, ferrite, magnet ring |
+| −3.25 … +1.85 | Battery (lower 2/3 of the phone) **or** stacked main board (top third) |
+| +1.55 … +2.0 | Vapour chamber (over SoC) / graphite sheet |
+| +2.0 … +2.6 | Aluminium midframe |
+| +2.6 … +3.55 | LTPO AMOLED panel stack |
+| +3.6 … +4.3 | Cover glass (Victus 2) |
+
+The main board is a **sandwich** (lower board + interposer ring + upper board) shaped as an L around the
+camera cluster. This saves ≈ 35% board area, which is what buys the 5500 mAh battery in a 6.1" body.
+
+## Memory strategy ("unified memory")
+
+The hardware is already unified: the SoC's CPU, GPU, NPU and ISP all address the same LPDDR5X pool
+(package-on-package on the SoC, like Apple silicon). Real gains now come from software:
+
+1. **Zero-copy media pipeline** — camera ISP → NPU → GPU → display share DMA-BUF heaps; no duplicate frame buffers.
+2. **Compressed RAM** — zram with zstd, tuned MGLRU reclaim; typical 2–2.5× compression of cold pages.
+3. **Smart app lifecycle** — launch prediction/prefetch, strict background-cache policy; target ≥ 30 warm apps on 12 GB.
+4. **No "virtual RAM" swap-to-flash** — it wears UFS and rarely helps.
+
+## Budget snapshot
+
+* **BOM estimate:** ≈ $450 (12/256 SKU, see app BOM tab). With assembly, royalties, packaging and logistics ≈ $485 landed.
+  At ~1.65× landed cost → $799 retail is viable with thin-but-healthy margins.
+* **Mass estimate:** ≈ 183 g (parts) + adhesives/screws/shields ≈ 190 g. Target ≤ 199 g.
+* **Battery life estimate:** 9–10 h screen-on mixed use; ~1.5 days typical.
+
+All cost/mass figures are planning estimates, not supplier quotes.
+
+## Next steps
+
+1. Close open decisions O1–O7 (Decisions tab).
+2. Thermal simulation of the vapour chamber for the sustained-performance target.
+3. Antenna simulation with the 4-segment frame layout.
+4. Drop-test FEA of the band + midframe; validate torsional stiffness target.
+5. Request supplier quotes to replace estimates.

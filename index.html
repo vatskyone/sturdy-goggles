@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kestrel phone visualizer</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='8' y='2' width='16' height='28' rx='4' fill='%234fd8c9'/></svg>" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <div>
+          <div class="brand-name">Kestrel <span class="muted">phone</span></div>
+          <div class="brand-sub" id="version"></div>
+        </div>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="viewer">3D viewer</button>
+        <button class="tab" data-tab="spec">Spec sheet</button>
+        <button class="tab" data-tab="bom">Bill of materials</button>
+        <button class="tab" data-tab="decisions">Decisions</button>
+      </nav>
+      <div class="top-actions">
+        <label class="select-wrap" title="Colourway">
+          <span>Finish</span>
+          <select id="finish">
+            <option value="slate">Slate</option>
+            <option value="bone">Bone</option>
+            <option value="moss">Moss</option>
+          </select>
+        </label>
+        <button class="btn ghost" id="btn-shot" title="Save a PNG of the viewport">Screenshot</button>
+        <button class="btn ghost" id="btn-export" title="Download all comments as JSON">Export comments</button>
+        <label class="btn ghost" title="Load comments from a JSON export">Import<input type="file" id="file-import" accept="application/json" hidden /></label>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar" id="sidebar">
+        <div class="side-head">
+          <input type="search" id="search" placeholder="Search parts, specs, suppliers…" autocomplete="off" />
+        </div>
+        <div class="part-tree" id="part-tree"></div>
+        <div class="side-foot" id="side-foot"></div>
+      </aside>
+
+      <main class="stage" id="stage">
+        <div class="viewport" id="viewport"></div>
+
+        <div class="hud" id="hud">
+          <div class="hud-title" id="hud-hover">Click a part to inspect · drag to orbit · scroll to zoom</div>
+        </div>
+
+        <div class="view-pad" id="view-pad">
+          <button data-view="front">Front</button>
+          <button data-view="back">Back</button>
+          <button data-view="left">Left</button>
+          <button data-view="right">Right</button>
+          <button data-view="top">Top</button>
+          <button data-view="bottom">Bottom</button>
+          <button data-view="iso">Iso</button>
+          <button data-view="isoBack">Iso back</button>
+        </div>
+
+        <div class="toolbar" id="toolbar">
+          <div class="tool-group explode">
+            <button class="btn icon" id="btn-explode" title="Toggle explode (E)">Explode</button>
+            <input type="range" id="explode" min="0" max="100" value="0" aria-label="Explode amount" />
+            <span class="val" id="explode-val">0%</span>
+            <select id="explode-scale" title="Explode spread">
+              <option value="0.8">Tight</option>
+              <option value="1.5" selected>Normal</option>
+              <option value="2.6">Wide</option>
+            </select>
+          </div>
+          <div class="tool-group">
+            <button class="btn toggle" id="btn-xray" title="X-ray (X)">X-ray</button>
+            <button class="btn toggle active" id="btn-labels" title="Labels (L)">Labels</button>
+            <button class="btn toggle" id="btn-section" title="Section cut (S)">Section</button>
+          </div>
+          <div class="tool-group">
+            <button class="btn" id="btn-isolate-exit" hidden>Show all</button>
+            <button class="btn ghost" id="btn-reset" title="Reset view (R)">Reset</button>
+          </div>
+          <div class="tool-group section-ctl" id="section-ctl" hidden>
+            <select id="section-axis" aria-label="Section axis">
+              <option value="y">Y — slice across (stack-up)</option>
+              <option value="x">X — slice lengthwise</option>
+              <option value="z">Z — slice through thickness</option>
+            </select>
+            <input type="range" id="section-offset" min="-76" max="76" step="0.1" value="44" aria-label="Section offset" />
+            <span class="val" id="section-val">44.0 mm</span>
+            <button class="btn icon" id="section-flip" title="Flip side">Flip</button>
+          </div>
+        </div>
+
+        <section class="panel-overlay" id="panel-spec" hidden></section>
+        <section class="panel-overlay" id="panel-bom" hidden></section>
+        <section class="panel-overlay" id="panel-decisions" hidden></section>
+      </main>
+
+      <aside class="inspector" id="inspector"></aside>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

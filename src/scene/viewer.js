@@ -1,0 +1,405 @@
+// Three.js viewer: scene setup, part instancing, explode, selection, x-ray, section and labels.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { PARTS, explodeVector } from '../data/parts.js';
+import { CATEGORIES } from '../data/phone.js';
+import { buildPart } from './models.js';
+import { setFinish, getFinish } from './materials.js';
+
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+export class Viewer extends EventTarget {
+  constructor(container) {
+    super();
+    this.container = container;
+    this.parts = new Map(); // id -> { def, root, meshes[], explode: Vector3, label }
+    this.explode = 0;            // displayed explode amount (0..1)
+    this.explodeTarget = 0;
+    this.explodeScale = 1.5;
+    this.xray = false;
+    this.selected = null;
+    this.hovered = null;
+    this.isolated = null;
+    this.hiddenCats = new Set();
+    this.hiddenParts = new Set();
+    this.section = { enabled: false, axis: 'y', offset: 44, flip: false };
+    this.labels = true;
+    this.anim = null;
+
+    this.#initRenderer();
+    this.#initScene();
+    this.#buildParts();
+    this.#initPicking();
+    this.setView('iso', false);
+    this.#loop();
+  }
+
+  // ── setup ──────────────────────────────────────────────────────────────
+  #initRenderer() {
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.05;
+    r.outputColorSpace = THREE.SRGBColorSpace;
+    r.localClippingEnabled = true;
+    r.shadowMap.enabled = false; // no ground receiver; self-shadowing only produced acne on the screen
+    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.container.appendChild(r.domElement);
+    this.renderer = r;
+
+    const lr = new CSS2DRenderer();
+    lr.domElement.className = 'label-layer';
+    this.container.appendChild(lr.domElement);
+    this.labelRenderer = lr;
+
+    this.camera = new THREE.PerspectiveCamera(32, 1, 1, 5000);
+    this.controls = new OrbitControls(this.camera, r.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.minDistance = 25;
+    this.controls.maxDistance = 1200;
+    this.controls.addEventListener('start', () => { this.anim = null; });
+
+    new ResizeObserver(() => this.#resize()).observe(this.container);
+    this.#resize();
+  }
+
+  #initScene() {
+    const s = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene = s;
+
+    const key = new THREE.DirectionalLight('#ffffff', 1.6);
+    key.position.set(120, 160, 220);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    Object.assign(key.shadow.camera, { left: -200, right: 200, top: 200, bottom: -200, near: 10, far: 800 });
+    key.shadow.bias = -0.0005;
+    key.shadow.normalBias = 0.4;
+    s.add(key);
+    const rim = new THREE.DirectionalLight('#9cc4ff', 0.7);
+    rim.position.set(-200, -80, -160);
+    s.add(rim);
+    s.add(new THREE.AmbientLight('#ffffff', 0.15));
+
+    // phone root: rotate so the phone stands upright facing the camera
+    this.root = new THREE.Group();
+    s.add(this.root);
+
+    // floor grid
+    const grid = new THREE.GridHelper(600, 60, '#3a4250', '#252b35');
+    grid.position.y = -120;
+    grid.material.transparent = true;
+    grid.material.opacity = 0.35;
+    s.add(grid);
+    this.grid = grid;
+
+    // clipping plane (section view) + visual helper
+    this.clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+    const helperMat = new THREE.MeshBasicMaterial({ color: '#4fd8c9', transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false });
+    this.clipHelper = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), helperMat);
+    this.clipHelper.visible = false;
+    s.add(this.clipHelper);
+  }
+
+  #buildParts() {
+    for (const def of PARTS) {
+      const root = buildPart(def.id);
+      root.userData.partId = def.id;
+      const meshes = [];
+      root.traverse((o) => {
+        if (o.isMesh) {
+          o.userData.partId = def.id;
+          meshes.push(o);
+          if (o.material.transparent || o.material.emissiveMap) o.receiveShadow = false;
+          const m = o.material;
+          m.userData.base = {
+            opacity: m.opacity, transparent: m.transparent, depthWrite: m.depthWrite,
+            emissive: m.emissive ? m.emissive.clone() : null, emissiveIntensity: m.emissiveIntensity,
+          };
+        }
+      });
+      const ev = explodeVector(def.id);
+      const box = new THREE.Box3().setFromObject(root);
+      const center = box.getCenter(new THREE.Vector3());
+
+      let label = null;
+      if (def.label) {
+        const el = document.createElement('button');
+        el.className = 'part-label';
+        el.style.setProperty('--c', CATEGORIES[def.cat].color);
+        el.textContent = def.name;
+        el.addEventListener('pointerdown', (e) => e.stopPropagation());
+        el.addEventListener('click', (e) => { e.stopPropagation(); this.select(def.id); });
+        label = new CSS2DObject(el);
+        label.position.copy(center);
+        root.add(label);
+      }
+
+      this.root.add(root);
+      this.parts.set(def.id, { def, root, meshes, explode: new THREE.Vector3(...ev), center, size: box.getSize(new THREE.Vector3()), label });
+    }
+    this.#applyExplode();
+  }
+
+  #initPicking() {
+    const ray = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const el = this.renderer.domElement;
+    let down = null;
+    const pick = (e) => {
+      const r = el.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, this.camera);
+      const targets = [];
+      for (const p of this.parts.values()) if (p.root.visible) targets.push(...p.meshes);
+      const hits = ray.intersectObjects(targets, false);
+      let fallback = null;
+      for (const h of hits) {
+        if (this.section.enabled && this.clipPlane.distanceToPoint(h.point) < 0) continue;
+        const id = h.object.userData.partId;
+        // see-through things (cover glass, x-rayed parts) only win if nothing solid is behind them
+        const faint = this.xray ? id !== this.selected : h.object.material.userData.base?.opacity < 0.35;
+        if (faint) { fallback ??= id; continue; }
+        return id;
+      }
+      return fallback;
+    };
+    el.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+    el.addEventListener('pointerup', (e) => {
+      if (!down) return;
+      const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]);
+      down = null;
+      if (moved > 4) return;
+      this.select(pick(e));
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (e.buttons) return;
+      const id = pick(e);
+      if (id !== this.hovered) {
+        this.hovered = id;
+        el.style.cursor = id ? 'pointer' : '';
+        this.#applyLook();
+        this.dispatchEvent(new CustomEvent('hover', { detail: id }));
+      }
+    });
+    el.addEventListener('pointerleave', () => {
+      if (this.hovered) { this.hovered = null; this.#applyLook(); this.dispatchEvent(new CustomEvent('hover', { detail: null })); }
+    });
+    el.addEventListener('dblclick', () => { if (this.selected) this.focus(this.selected); });
+  }
+
+  #resize() {
+    const { clientWidth: w, clientHeight: h } = this.container;
+    if (!w || !h) return;
+    this.renderer.setSize(w, h);
+    this.labelRenderer.setSize(w, h);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  // ── state application ─────────────────────────────────────────────────
+  #applyExplode() {
+    const t = ease(this.explode) * this.explodeScale;
+    for (const p of this.parts.values()) p.root.position.copy(p.explode).multiplyScalar(t);
+    const labelsOn = this.explode > 0.15;
+    if (labelsOn !== this._labelsOn) { this._labelsOn = labelsOn; this.#applyLook(); }
+  }
+
+  #visible(id) {
+    const p = this.parts.get(id);
+    if (this.isolated) return this.isolated.has(id);
+    return !this.hiddenParts.has(id) && !this.hiddenCats.has(p.def.cat);
+  }
+
+  #applyLook() {
+    const sel = this.selected, hov = this.hovered;
+    const accent = new THREE.Color('#4fd8c9');
+    const hover = new THREE.Color('#ffffff');
+    for (const [id, p] of this.parts) {
+      p.root.visible = this.#visible(id);
+      if (p.label) {
+        const world = p.center.clone().add(p.root.position);
+        const clipped = this.section.enabled && this.clipPlane.distanceToPoint(world) < 0;
+        const shown = id === sel || (this.labels && this.explode > 0.15);
+        p.label.visible = shown && p.root.visible && !clipped;
+      }
+      const faded = this.xray && id !== sel;
+      for (const mesh of p.meshes) {
+        const m = mesh.material, b = m.userData.base;
+        if (faded) {
+          m.transparent = true;
+          m.opacity = Math.min(b.opacity, 0.14);
+          m.depthWrite = false;
+        } else {
+          m.transparent = b.transparent;
+          m.opacity = b.opacity;
+          m.depthWrite = b.depthWrite;
+        }
+        if (m.emissive && b.emissive) {
+          if (id === sel) { m.emissive.copy(accent); m.emissiveIntensity = 0.22; }
+          else if (id === hov) { m.emissive.copy(hover); m.emissiveIntensity = 0.12; }
+          else { m.emissive.copy(b.emissive); m.emissiveIntensity = b.emissiveIntensity; }
+        }
+        m.clippingPlanes = this.section.enabled ? [this.clipPlane] : null;
+        m.needsUpdate = true;
+      }
+      if (p.label) p.label.element.classList.toggle('active', id === sel);
+    }
+  }
+
+  // ── public API ─────────────────────────────────────────────────────────
+  setExplode(v, animate = true) {
+    this.explodeTarget = THREE.MathUtils.clamp(v, 0, 1);
+    if (!animate) {
+      this.explode = this.explodeTarget;
+      this.#applyExplode();
+      this.dispatchEvent(new CustomEvent('explode', { detail: this.explode }));
+    }
+  }
+
+  setExplodeScale(s) { this.explodeScale = s; this.#applyExplode(); }
+
+  select(id) {
+    if (id === this.selected) return;
+    this.selected = id;
+    this.#applyLook();
+    this.dispatchEvent(new CustomEvent('select', { detail: id }));
+  }
+
+  setXray(on) { this.xray = on; this.#applyLook(); }
+  setLabels(on) { this.labels = on; this.#applyLook(); }
+  setCategoryVisible(cat, vis) { vis ? this.hiddenCats.delete(cat) : this.hiddenCats.add(cat); this.#applyLook(); }
+  setPartVisible(id, vis) { vis ? this.hiddenParts.delete(id) : this.hiddenParts.add(id); this.#applyLook(); }
+  isPartVisible(id) { return this.#visible(id); }
+
+  isolate(ids) {
+    this.isolated = ids && ids.length ? new Set(ids) : null;
+    this.#applyLook();
+    this.dispatchEvent(new CustomEvent('isolate', { detail: this.isolated }));
+  }
+
+  setSection(opts) {
+    Object.assign(this.section, opts);
+    const { axis, offset, flip, enabled } = this.section;
+    const n = { x: [-1, 0, 0], y: [0, -1, 0], z: [0, 0, -1] }[axis];
+    const sgn = flip ? -1 : 1;
+    this.clipPlane.normal.set(n[0] * sgn, n[1] * sgn, n[2] * sgn);
+    this.clipPlane.constant = offset * sgn;
+    // helper plane
+    const h = this.clipHelper;
+    h.visible = enabled;
+    h.position.set(0, 0, 0);
+    h.rotation.set(0, 0, 0);
+    if (axis === 'x') { h.rotation.y = Math.PI / 2; h.scale.set(60, 200, 1); h.position.x = offset; }
+    if (axis === 'y') { h.rotation.x = Math.PI / 2; h.scale.set(110, 60, 1); h.position.y = offset; }
+    if (axis === 'z') { h.scale.set(110, 200, 1); h.position.z = offset; }
+    this.#applyLook();
+  }
+
+  setFinish(key) {
+    setFinish(key);
+    const f = getFinish();
+    for (const p of this.parts.values())
+      for (const mesh of p.meshes) {
+        const tag = mesh.material.userData.finish;
+        if (tag === 'band') mesh.material.color.set(f.band);
+        if (tag === 'glass') mesh.material.color.set(f.glass);
+      }
+  }
+
+  /** Bounding box of a part at its current (exploded) position. */
+  partBox(id) {
+    const p = this.parts.get(id);
+    p.root.updateMatrixWorld(true);
+    const b = new THREE.Box3();
+    p.root.traverse((o) => { if (o.isMesh) b.expandByObject(o); });
+    return b;
+  }
+
+  /** Local (unexploded) dimensions of a part in mm. */
+  partSize(id) { return this.parts.get(id).size; }
+
+  setView(name, animate = true) {
+    const d = 430;
+    const views = {
+      front: [0, 0, d], back: [0, 0, -d], left: [-d, 0, 0], right: [d, 0, 0],
+      top: [0, d, 0.01], bottom: [0, -d, 0.01], iso: [d * 0.72, d * 0.3, d * 0.62], isoBack: [-d * 0.72, d * 0.3, -d * 0.62],
+    };
+    const sec = { x: [150, 25, 60], y: [45, 150, 70], z: [50, 40, 160] }[this.section.axis];
+    const v = name === 'section' ? sec.map((c, i) => c + (i === 'xyz'.indexOf(this.section.axis) ? this.section.offset : 0)) : views[name] || views.iso;
+    if (name === 'section') {
+      const t = new THREE.Vector3();
+      t[this.section.axis] = this.section.offset;
+      this.#animateCamera(new THREE.Vector3(...v), t, animate);
+      return;
+    }
+    // pull back further when exploded
+    const k = 1 + this.explodeTarget * 0.25 * this.explodeScale;
+    this.#animateCamera(new THREE.Vector3(v[0] * k, v[1] * k, v[2] * k), new THREE.Vector3(0, 0, 0), animate);
+  }
+
+  focus(id) {
+    const outer = ['frame', 'backGlass', 'coverGlass', 'cameraDeco', 'btnPower', 'btnVolUp', 'btnVolDown', 'btnAction', 'antennas'];
+    if (!outer.includes(id) && !this.xray && !this.isolated) {
+      this.setXray(true);
+      this.dispatchEvent(new CustomEvent('xray', { detail: true }));
+    }
+    const b = this.partBox(id);
+    if (b.isEmpty()) return;
+    const c = b.getCenter(new THREE.Vector3());
+    const r = Math.max(b.getSize(new THREE.Vector3()).length() / 2, 6);
+    const dir = this.camera.position.clone().sub(this.controls.target).normalize();
+    const dist = (r / Math.sin(THREE.MathUtils.degToRad(this.camera.fov / 2))) * 1.15;
+    this.#animateCamera(c.clone().add(dir.multiplyScalar(Math.max(dist, 30))), c, true);
+  }
+
+  #animateCamera(pos, target, animate) {
+    if (!animate) {
+      this.camera.position.copy(pos);
+      this.controls.target.copy(target);
+      this.controls.update();
+      return;
+    }
+    this.anim = {
+      t: 0,
+      p0: this.camera.position.clone(), p1: pos,
+      t0: this.controls.target.clone(), t1: target,
+    };
+  }
+
+  screenshot() {
+    this.renderer.render(this.scene, this.camera);
+    return this.renderer.domElement.toDataURL('image/png');
+  }
+
+  #loop() {
+    let last = performance.now();
+    const tick = (now) => {
+      const dt = Math.min(0.25, (now - last) / 1000);
+      last = now;
+      if (Math.abs(this.explode - this.explodeTarget) > 1e-4) {
+        const step = dt * 1.6;
+        this.explode += THREE.MathUtils.clamp(this.explodeTarget - this.explode, -step, step);
+        this.#applyExplode();
+        this.dispatchEvent(new CustomEvent('explode', { detail: this.explode }));
+      }
+      if (this.anim) {
+        const a = this.anim;
+        a.t = Math.min(1, a.t + dt * 1.8);
+        const k = ease(a.t);
+        this.camera.position.lerpVectors(a.p0, a.p1, k);
+        this.controls.target.lerpVectors(a.t0, a.t1, k);
+        if (a.t >= 1) this.anim = null;
+      }
+      this.controls.update();
+      this.renderer.render(this.scene, this.camera);
+      this.labelRenderer.render(this.scene, this.camera);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+}
