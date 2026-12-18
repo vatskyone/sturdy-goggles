@@ -16,7 +16,7 @@ const HX = W / 2, HY = H / 2; // 35.5, 74.3
 const BM = 3.5;
 const BACK_R = PHONE.body.cornerRadius - BM;
 const CAM_BOTTOM = 40.5; // lower edge of the camera panel
-const GLASS_TOP = 32.5;  // upper edge of the Qi2 glass panel (8 mm band of aluminium between the panels)
+const GLASS_TOP = CAM_BOTTOM - BM; // upper edge of the Qi2 glass panel: same 3.5 mm gap as every other margin
 // Flat part of the top/bottom edges: |x| < W/2 − cornerRadius = 24.5 mm. Openings stay inside it.
 
 // Layout constants shared between parts (keep in one place so the stack stays consistent).

@@ -49,20 +49,20 @@ export const PARTS = [
   },
   {
     id: 'backPlate', name: 'Back plate (nano-textured aluminium)', cat: 'structure', explode: [0, 0, -46],
-    cost: 5.8, mass: 2.2, status: 'selected', label: true,
+    cost: 5.6, mass: 1.7, status: 'selected', label: true,
     summary: 'Aluminium back plate with a fine-grain nano-textured anodised finish, colour-matched to the band. Frames the camera panel and the Qi2 glass panel.',
     specs: [
       ['Material', '6013 aluminium, 0.65 mm, bonded to the band'],
       ['Finish', 'Ultra-fine bead blast + chemical etch → nano-grain texture, Type II anodise, anti-fingerprint coat'],
-      ['Openings', 'Full-width camera panel (64 × 30.3 mm) and Qi2/NFC glass panel (64 × 103.3 mm), both R7.5'],
-      ['Margins', '3.5 mm from every outer edge of the phone; 8 mm aluminium band between the two panels'],
+      ['Openings', 'Full-width camera panel (64 × 30.3 mm) and Qi2/NFC glass panel (64 × 107.8 mm), both R7.5'],
+      ['Margins', '3.5 mm from every outer edge of the phone and 3.5 mm between the two panels'],
       ['Antenna lines', 'None: the glass panel is the RF window; cellular uses the split band'],
       ['Colours', 'Midnight Blue · Burgundy · Ivory (same anodise as the band)'],
     ],
     suppliers: ['Foxconn (FIH)', 'BYD Electronic', 'Catcher Technology'],
     notes: [
       'Decided (D12): aluminium back with a frosted glass Qi2 panel instead of an all-glass back. Feels premium, hides fingerprints.',
-      'With the two large openings the plate is now a 0.65 mm skeleton (1.5 mm rails at the sides, top and bottom, 8 mm band between the panels). It is bonded to the band and backed by the mid-frame; check torsional stiffness in the FEA before tooling. A one-piece machined band + back (unibody) is the fallback.',
+      'With the two large openings the plate is now a 0.65 mm skeleton (1.5 mm rails at the sides, top and bottom, 3.5 mm strip between the panels). It is bonded to the band and backed by the mid-frame; check torsional stiffness in the FEA before tooling. A one-piece machined band + back (unibody) is the fallback.',
       'Metal blocks the 128 kHz Qi field and RF, hence the glass panel over the coil. The two polymer antenna lines were removed: the large glass panel already opens the back to RF, and the cellular antennas are the band splits.',
       'Bonus: the back plate doubles as a heat spreader (≈ 4× the in-plane conductivity of glass), lowering hot-spot temperature behind the SoC.',
       'The Qi2 alignment magnets work straight through aluminium (non-ferromagnetic), so only the coil needs the window.',
@@ -70,11 +70,11 @@ export const PARTS = [
   },
   {
     id: 'rfWindow', name: 'Qi2 / NFC glass panel', cat: 'structure', explode: [0, 0, -52],
-    cost: 3.8, mass: 10.7, status: 'selected', label: true,
+    cost: 3.9, mass: 11.1, status: 'selected', label: true,
     summary: 'Frosted glass panel with rounded corners from below the camera panel down to the bottom, over the wireless-charging coil.',
     specs: [
       ['Material', 'Gorilla Glass 7i, 0.65 mm, matte etched, tinted to match'],
-      ['Size', '64 × 103.3 mm, R7.5 (concentric with the R11 body corners), 3.5 mm from the side and bottom edges'],
+      ['Size', '64 × 107.8 mm, R7.5 (concentric with the R11 body corners), 3.5 mm from the side and bottom edges and from the camera panel'],
       ['Mounting', 'Laser-cut seat in the back plate, PSA + IP68 gasket'],
       ['Passes', 'Qi2 15 W charging field, NFC (13.56 MHz)'],
     ],

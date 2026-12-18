@@ -46,7 +46,7 @@ The full log lives in `src/data/phone.js` → `DECISIONS` and in the app's *Deci
 
 | z (mm) | Layer |
 |---|---|
-| −6.0 … −5.35 | Nano-textured aluminium back plate, flush full-width camera panel (sapphire covers), 64 × 103.3 mm frosted glass Qi2/NFC panel |
+| −6.0 … −5.35 | Nano-textured aluminium back plate, flush full-width camera panel (sapphire covers), 64 × 107.8 mm frosted glass Qi2/NFC panel |
 | −5.35 … −4.98 | Qi2 coil, ferrite, magnet ring |
 | −3.78 … +1.85 | Battery, 5.6 mm (lower 2/3 of the phone) **or** stacked main board + cameras (top third) |
 | +1.55 … +2.0 | Vapour chamber (over SoC) / graphite sheet |
