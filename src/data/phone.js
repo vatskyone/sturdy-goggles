@@ -24,9 +24,9 @@ export const SPEC_SHEET = [
   ['Charging', '65 W USB PD 3.1 PPS (no proprietary charger needed), 15 W Qi2 magnetic, 5 W reverse wired'],
   ['Audio', '3.5 mm headphone jack with dedicated Cirrus Logic DAC/amp, balanced stereo speakers (top + bottom, plus earpiece tweeter), Dolby Atmos, 3 mics'],
   ['Buttons', 'Power (right) · Volume +/− (left) · Two-stage mappable Action key (left, top)'],
-  ['Connectivity', '5G sub-6 (no mmWave), Wi-Fi 7 (FastConnect 7900), Bluetooth 6.0, NFC, nano-SIM + eSIM, USB-C 3.2 Gen 1 (DisplayPort alt-mode)'],
+  ['Connectivity', '5G sub-6 (no mmWave), Wi-Fi 7 (FastConnect 7900), Bluetooth 6.0, NFC, nano-SIM (right edge) + eSIM, USB-C 3.2 Gen 1 (DisplayPort alt-mode)'],
   ['Biometrics', 'Ultrasonic under-display fingerprint (Qualcomm 3D Sonic Gen 2), 2D face unlock'],
-  ['SIM', 'nano-SIM tray + eSIM (up to 8 profiles)'],
+  ['SIM', 'nano-SIM tray on the right edge + eSIM (up to 8 profiles)'],
   ['Durability', 'IP68 (1.5 m / 30 min), 7000-series aluminium band'],
   ['Software', 'Android 17 based, minimal skin, 6 OS updates / 7 years security'],
 ];
@@ -109,6 +109,6 @@ export const DECISIONS = [
   },
   {
     id: 'D12', status: 'decided', title: 'Back: nano-textured aluminium with a frosted glass Qi2 panel',
-    detail: 'Chosen over an all-glass back and over an aluminium/polymer sandwich. Real metal touch and fingerprint-resistant. Layout: a full-width flush camera panel at the top and a rounded-rectangle frosted glass panel between the two antenna lines (Qi2 + NFC pass through it), both 3.5 mm from the edges with corners concentric to the body. Replaced the first Ø47 mm round window.',
+    detail: 'Chosen over an all-glass back and over an aluminium/polymer sandwich. Real metal touch and fingerprint-resistant. Layout: a full-width flush camera panel at the top and a rounded-rectangle frosted glass panel running down to the bottom (Qi2 + NFC pass through it), both 3.5 mm from the edges with corners concentric to the body. No antenna lines on the back. Replaced the first Ø47 mm round window.',
   },
 ];

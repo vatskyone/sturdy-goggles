@@ -15,7 +15,9 @@ const HX = W / 2, HY = H / 2; // 35.5, 74.3
 // and their corners are concentric with the body corners (R11 − 3.5 = R7.5).
 const BM = 3.5;
 const BACK_R = PHONE.body.cornerRadius - BM;
-const ANT_Y = [36.5, -60]; // centre lines of the two 1 mm antenna breaks in the back plate
+const CAM_BOTTOM = 40.5; // lower edge of the camera panel
+const GLASS_TOP = 32.5;  // upper edge of the Qi2 glass panel (8 mm band of aluminium between the panels)
+// Flat part of the top/bottom edges: |x| < W/2 − cornerRadius = 24.5 mm. Openings stay inside it.
 
 // Layout constants shared between parts (keep in one place so the stack stays consistent).
 export const L = {
@@ -23,10 +25,11 @@ export const L = {
   innerW: 66.0, innerH: 143.6, innerR: 8.4,
   // flat back (D13): back surface flush with the camera covers
   zBack: -6.0, zBackGlassIn: -5.35, zMidframe: [2.0, 2.6], zPanel: [2.6, 3.55], zCover: [3.6, 4.3],
-  // full-width camera panel: 3.5 mm from the top and side edges, 3.5 mm above the upper antenna line
-  island: { cx: 0, cy: (HY - BM + ANT_Y[0] + 0.5 + BM) / 2, w: W - 2 * BM, h: HY - BM - (ANT_Y[0] + 0.5 + BM), r: BACK_R },
-  // frosted glass Qi2/NFC panel between the antenna lines, same 3.5 mm margins
-  rfPanel: { cx: 0, cy: ((ANT_Y[0] - 0.5 - BM) + (ANT_Y[1] + 0.5 + BM)) / 2, w: W - 2 * BM, h: (ANT_Y[0] - 0.5 - BM) - (ANT_Y[1] + 0.5 + BM), r: BACK_R },
+  // full-width camera panel: 3.5 mm from the top and side edges
+  island: { cx: 0, cy: (HY - BM + CAM_BOTTOM) / 2, w: W - 2 * BM, h: HY - BM - CAM_BOTTOM, r: BACK_R },
+  // frosted glass Qi2/NFC panel down to the bottom, 3.5 mm from the side and bottom edges
+  rfPanel: { cx: 0, cy: (GLASS_TOP + (-HY + BM)) / 2, w: W - 2 * BM, h: GLASS_TOP - (-HY + BM), r: BACK_R },
+  simY: 46, // SIM tray on the right edge, above the power button
   topSpeaker: { x: 25.5, y: 66.5, w: 13, h: 9.5 },
   camMain: { x: -24.5, y: 62.5 }, camUltra: { x: -24.5, y: 48 }, camTele: { x: -10, y: 62.5 },
   frontCam: { x: 0, y: 65.5 }, prox: { x: 6.5, y: 66 }, fingerprint: { x: 0, y: -49 },
@@ -163,9 +166,7 @@ B.backPlate = () => {
   const plate = slab(L.glassW, L.glassH, L.glassR, L.zBack, L.zBackGlassIn, M.backAlu(), {
     holes: [rrHole(i.w + 0.2, i.h + 0.2, i.r + 0.1, i.cx, i.cy), rrHole(g.w + 0.2, g.h + 0.2, g.r + 0.1, g.cx, g.cy)],
   });
-  const line = M.antennaLine();
-  const lines = ANT_Y.map((y) => box(L.glassW - 0.6, 1.0, 0, y, L.zBack - 0.01, L.zBackGlassIn - 0.05, line, 0.02));
-  return group(plate, lines);
+  return group(plate);
 };
 
 B.rfWindow = () => {
@@ -198,7 +199,7 @@ B.cameraDeco = () => {
 B.antennas = () => {
   const m = M.antenna();
   const strips = [];
-  for (const x of [-20, 22]) {
+  for (const x of [-25.5, 25.5]) { // splits sit just past the flat edge, clear of the speaker grilles
     strips.push(box(1.2, 2.8, x, HY - 1.35, -4.7, 3.0, m, 0.1));
     strips.push(box(1.2, 2.8, x, -HY + 1.35, -4.7, 3.0, m, 0.1));
   }
@@ -248,10 +249,17 @@ B.boardLower = () => {
 };
 
 B.interposer = () => {
-  const s = rrShape(UPPER.w, UPPER.h, 2, UPPER.cx, UPPER.cy);
-  s.holes.push(rrHole(UPPER.w - 3, UPPER.h - 3, 1, UPPER.cx, UPPER.cy));
-  const m = M.pcbDark();
-  return group(extrude(s, -2.4, -0.3, m));
+  // 1.5 mm ring of walls; the right wall has a gap for the SIM tray
+  const { cx, cy, w, h } = UPPER, t = 1.5, m = M.pcbDark();
+  const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2;
+  const gap = [L.simY - 5.5, L.simY + 5.5];
+  return group(
+    box(w, t, cx, y0 + t / 2, -2.4, -0.3, m, 0.1),
+    box(w, t, cx, y1 - t / 2, -2.4, -0.3, m, 0.1),
+    box(t, h - 2 * t, x0 + t / 2, cy, -2.4, -0.3, m, 0.1),
+    box(t, gap[0] - (y0 + t), x1 - t / 2, (gap[0] + y0 + t) / 2, -2.4, -0.3, m, 0.1),
+    box(t, y1 - t - gap[1], x1 - t / 2, (gap[1] + y1 - t) / 2, -2.4, -0.3, m, 0.1),
+  );
 };
 
 B.boardUpper = () => {
@@ -401,7 +409,8 @@ B.speakerBottom = () => {
   const spk = box(21, 13, 20, -64.5, -3.2, 1.8, M.speaker(), 4);
   const membrane = slab(10, 6, 2.5, 1.8, 1.85, M.foam(), { cx: 20, cy: -64.5 });
   const holes = [];
-  for (let i = 0; i < 6; i++) holes.push(cylY(0.55, 13 + i * 2.6, -74.5, -73.6, L.zMid, M.hole(), 16));
+  // grille on the flat part of the bottom edge (|x| < 24.5)
+  for (let i = 0; i < 6; i++) holes.push(cylY(0.55, 11 + i * 2.2, -74.5, -73.6, L.zMid, M.hole(), 16));
   return group(spk, membrane, holes);
 };
 
@@ -411,9 +420,10 @@ B.speakerTop = () => {
   const { x, y, w, h } = L.topSpeaker;
   const spk = box(w, h, x, y, -4.8, 1.4, M.speaker(), 3);
   const membrane = slab(7, 4.5, 1.8, 1.4, 1.44, M.foam(), { cx: x - 1, cy: y - 1 });
-  const port = box(7.5, 2.4, 27, 71.9, L.zMid - 0.9, L.zMid + 0.9, M.speaker(), 0.4);
+  // port routes left so the grille sits on the flat part of the top edge, between jack and corner
+  const port = box(7, 2.4, 21.1, 71.9, L.zMid - 0.9, L.zMid + 0.9, M.speaker(), 0.4);
   const holes = [];
-  for (let i = 0; i < 4; i++) holes.push(cylY(0.55, 24.0 + i * 2.2, 72.6, 74.5, L.zMid, M.hole(), 16));
+  for (let i = 0; i < 4; i++) holes.push(cylY(0.55, 18.4 + i * 1.7, 72.6, 74.5, L.zMid, M.hole(), 16));
   return group(spk, membrane, port, holes);
 };
 
@@ -454,12 +464,16 @@ B.subBoard = () => {
 };
 
 B.simTray = () => {
-  const z = L.zMid; // tray slot and eject hole centred in the thickness
-  const tray = slab(10, 15, 1, z - 1.05, z + 0.05, M.steel(), { cx: -11, cy: -66.4 });
-  const cap = box(10.6, 1.4, -11, -73.6, z - 1.5, z + 1.5, M.alu(), 0.5);
-  const pin = cylY(0.45, -14.5, -74.45, -74.0, z, M.hole(), 12);
-  const sim = box(8.8, 12.3, -11, -66, z + 0.05, z + 0.09, M.gold(), 0.3);
-  return group(tray, cap, pin, sim);
+  // right edge (seen from the screen), above the power button; slides in between the two
+  // stacked logic boards, centred in the thickness
+  const z = L.zMid, y = L.simY;
+  const tray = slab(15, 10, 1, z - 0.6, z + 0.4, M.steel(), { cx: 27, cy: y });
+  const seam = box(1.4, 11.0, HX - 0.68, y, z - 1.7, z + 1.7, M.hole(), 0.6); // visible split line around the cap
+  const cap = box(1.4, 10.6, HX - 0.64, y, z - 1.5, z + 1.5, M.alu(), 0.5);
+  const pin = cyl(0.45, HX - 0.1, y - 3.5, z - 0.25, z + 0.25, M.hole(), 12);
+  pin.rotation.y = Math.PI / 2;
+  const sim = box(12.3, 8.8, 26.5, y, z + 0.4, z + 0.44, M.gold(), 0.3);
+  return group(tray, seam, cap, pin, sim);
 };
 
 B.mainFlex = () => {
