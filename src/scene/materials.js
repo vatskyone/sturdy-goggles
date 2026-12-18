@@ -6,7 +6,7 @@ const std = (o) => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, ...o
 const phys = (o) => new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide, ...o });
 
 export const FINISHES = {
-  // Band (anodised aluminium) and back share one colour; the back is matte nano-textured.
+  // band = anodised aluminium (frame, back plate, camera island); glass = tint of the Qi2 window and antenna lines.
   midnight: { band: '#22304f', glass: '#1d2a47' },
   burgundy: { band: '#5e1f2e', glass: '#561b29' },
   ivory:    { band: '#dcd3bf', glass: '#e4dccb' },
@@ -18,7 +18,9 @@ export const getFinish = () => finish;
 export const M = {
   alu:        () => phys({ color: finish.band, metalness: 1, roughness: 0.34, clearcoat: 0.3, clearcoatRoughness: 0.4, userData: { finish: 'band' } }),
   aluRaw:     () => std({ color: '#a9b0b8', metalness: 1, roughness: 0.42 }),
-  backGlass:  () => phys({ color: finish.glass, metalness: 0.25, roughness: 0.82, sheen: 0.4, sheenRoughness: 0.9, sheenColor: '#ffffff', userData: { finish: 'glass' } }), // matte nano-texture
+  backAlu:    () => phys({ color: finish.band, metalness: 0.9, roughness: 0.62, sheen: 0.25, sheenRoughness: 0.9, sheenColor: '#ffffff', userData: { finish: 'band' } }), // nano-grain anodised
+  rfGlass:    () => phys({ color: finish.glass, metalness: 0, roughness: 0.7, clearcoat: 0.3, clearcoatRoughness: 0.8, userData: { finish: 'glass' } }),
+  antennaLine: () => std({ color: finish.glass, roughness: 0.85, metalness: 0, userData: { finish: 'glass' } }),
   coverGlass: () => phys({ color: '#0d1218', metalness: 0, roughness: 0.04, transparent: true, opacity: 0.28, clearcoat: 0.6, envMapIntensity: 0.45, depthWrite: false }),
   sapphire:   () => phys({ color: '#0b0e12', metalness: 0.2, roughness: 0.03, clearcoat: 1 }),
   lens:       () => phys({ color: '#05070a', metalness: 0.6, roughness: 0.05, clearcoat: 1, iridescence: 0.7, iridescenceIOR: 1.6 }),

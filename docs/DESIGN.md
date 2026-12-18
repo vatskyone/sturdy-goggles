@@ -12,12 +12,13 @@
 | ≥ 3 lenses, ≥ 40 MP each, coated optics, OIS/IBIS | 50 MP main 1/1.3" (sensor-shift OIS) · 50 MP ultrawide · 50 MP 3.5× periscope (OIS). ALD multi-layer AR coatings, sapphire covers |
 | 3.5 mm jack | Sealed TRRS jack on the top edge + dedicated Cirrus Logic DAC |
 | USB-C fast charging | 65 W USB PD 3.1 PPS (standard chargers), 15 W Qi2 magnetic |
-| 4000–5000 mAh+ | 5500 mAh silicon-carbon cell (21.3 Wh) |
+| 4000–5000 mAh+ | 6800 mAh silicon-carbon cell (26.4 Wh) |
 | Physical buttons + mappable key | Power (right), Vol +/− and Action key (left) |
 
 ## Decided (with the user, 2026-12-18)
 
-* **6.1" / 8.6 mm** body (148.6 × 71.0 mm) — best balance of compactness vs. battery, jack and periscope.
+* **6.1" display**, body 148.6 × 71.0 mm.
+* **Completely flat back, no camera bump: 10.3 mm thick.** Cameras unchanged; the extra depth grows the battery to 6800 mAh.
 * **Wide + Ultrawide + Periscope** camera trio, all 50 MP (no 40 MP sensors exist in the market; 50 MP is the standard).
 * **Value-flagship positioning, $799–899.**
 * **Web visualizer in this repo** (this project).
@@ -30,25 +31,26 @@
 
 * **Colourways: Midnight Blue, Burgundy, Ivory** — band and back in matching colour, matte nano-textured back.
 
-Still open: **O7 — product name** ("Kestrel" is a placeholder) and **O8 — back construction**
-(aluminium with a round Qi2 glass window vs. internal aluminium plate + nano-textured polymer skin).
+* **Back: nano-textured aluminium** with a round Ø47 mm frosted-glass window over the Qi2 coil (also passes NFC)
+  and two colour-matched polymer antenna lines. The alignment magnets work through the aluminium.
+
+Still open: **O7 — product name** ("Kestrel" is a placeholder).
 The full log lives in `src/data/phone.js` → `DECISIONS` and in the app's *Decisions* tab.
 
 ## Internal layout (Z stack, back → front)
 
 | z (mm) | Layer |
 |---|---|
-| −6.0 … −4.3 | Camera island + sapphire covers (1.7 mm bump) |
-| −4.3 … −3.65 | Back glass (Gorilla Glass 7i, frosted) |
-| −3.65 … −3.3 | Qi2 coil, ferrite, magnet ring |
-| −3.25 … +1.85 | Battery (lower 2/3 of the phone) **or** stacked main board (top third) |
+| −6.0 … −5.35 | Nano-textured aluminium back plate, flush camera inlay (sapphire covers), Ø47 mm frosted glass Qi2/NFC window |
+| −5.35 … −4.98 | Qi2 coil, ferrite, magnet ring |
+| −4.55 … +1.85 | Battery, 6.4 mm (lower 2/3 of the phone) **or** stacked main board + cameras (top third) |
 | +1.55 … +2.0 | Vapour chamber (over SoC) / graphite sheet |
 | +2.0 … +2.6 | Aluminium midframe |
 | +2.6 … +3.55 | LTPO AMOLED panel stack |
 | +3.6 … +4.3 | Cover glass (Victus 2) |
 
 The main board is a **sandwich** (lower board + interposer ring + upper board) shaped as an L around the
-camera cluster. This saves ≈ 35% board area, which is what buys the 5500 mAh battery in a 6.1" body.
+camera cluster. This saves ≈ 35% board area, which is what buys the 6800 mAh battery in a 6.1" body.
 
 ## Memory strategy ("unified memory")
 
@@ -64,8 +66,8 @@ The hardware is already unified: the SoC's CPU, GPU, NPU and ISP all address the
 
 * **BOM estimate:** ≈ $450 (12/256 SKU, see app BOM tab). With assembly, royalties, packaging and logistics ≈ $485 landed.
   At ~1.65× landed cost → $799 retail is viable with thin-but-healthy margins.
-* **Mass estimate:** ≈ 183 g (parts) + adhesives/screws/shields ≈ 190 g. Target ≤ 199 g.
-* **Battery life estimate:** 9–10 h screen-on mixed use; ~1.5 days typical.
+* **Mass estimate:** ≈ 207 g (parts incl. 87.5 g battery). Target ≤ 209 g; trimming the battery saves ≈ 2.5 g per 200 mAh.
+* **Battery life estimate:** 11–13 h screen-on mixed use; ~2 days typical.
 
 All cost/mass figures are planning estimates, not supplier quotes.
 

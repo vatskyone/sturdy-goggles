@@ -6,20 +6,21 @@ export const PHONE = {
   tagline: 'Compact 6.1" value flagship: full-power SoC, triple 50 MP, 3.5 mm jack, all-day+ battery.',
   version: 'Concept rev A — 2026-12-18',
   targetPrice: '$799 (12/256) · $899 (16/512)',
-  body: { width: 71.0, height: 148.6, thickness: 8.6, bump: 1.7, cornerRadius: 11 },
+  body: { width: 71.0, height: 148.6, thickness: 10.3, bump: 0, cornerRadius: 11 },
 };
 
 export const SPEC_SHEET = [
-  ['Form factor', '148.6 × 71.0 × 8.6 mm (10.3 mm at camera bump), flat glass front/back, rounded aluminium side band'],
-  ['Mass (target)', '≤ 199 g (current estimate shown in BOM)'],
+  ['Form factor', '148.6 × 71.0 × 10.3 mm, completely flat back (no camera bump — lies flat, no wobble), rounded aluminium side band'],
+  ['Mass (target)', '≤ 209 g (current estimate shown in BOM)'],
   ['Display', '6.1" LTPO AMOLED, 2640 × 1216 (476 ppi), 1–120 Hz, 2000 nits HBM / 3000 nits peak, 2160 Hz PWM + DC-like dimming'],
-  ['Cover glass', 'Corning Gorilla Glass Victus 2 (front), frosted Gorilla Glass 7i (back)'],
+  ['Cover glass', 'Corning Gorilla Glass Victus 2 (front)'],
+  ['Back', 'Nano-textured anodised aluminium, colour-matched to the band, with a Ø47 mm frosted glass Qi2/NFC window'],
   ['SoC', 'Qualcomm Snapdragon 8 Elite (SM8750, TSMC N3E) — 2× Oryon @ 4.32 GHz + 6× Oryon @ 3.53 GHz, Adreno 830, Hexagon NPU, integrated X80 5G modem'],
   ['Memory', '12 GB or 16 GB LPDDR5X-10667, package-on-package on the SoC (one unified pool for CPU/GPU/NPU/ISP)'],
   ['Storage', '256 GB or 512 GB UFS 4.1 (up to ~4.2 GB/s sequential read)'],
   ['Rear cameras', '50 MP main 1/1.3" f/1.7 sensor-shift OIS · 50 MP ultrawide 14 mm f/2.0 AF · 50 MP 3.5× periscope 85 mm f/2.6 OIS'],
   ['Front camera', '32 MP f/2.2 fixed focus, 4K60'],
-  ['Battery', '5500 mAh silicon-carbon (21.3 Wh), single cell'],
+  ['Battery', '6800 mAh silicon-carbon (26.4 Wh), single cell'],
   ['Charging', '65 W USB PD 3.1 PPS (no proprietary charger needed), 15 W Qi2 magnetic, 5 W reverse wired'],
   ['Audio', '3.5 mm headphone jack with dedicated Cirrus Logic DAC/amp, stereo speakers, 3 mics'],
   ['Buttons', 'Power (right) · Volume +/− (left) · Two-stage mappable Action key (left, top)'],
@@ -47,12 +48,12 @@ export const CATEGORIES = {
 // Decision log. status: 'decided' | 'open'. Edit freely as the project moves on.
 export const DECISIONS = [
   {
-    id: 'D1', status: 'decided', title: 'Size class: 6.1" display, 8.6 mm body',
+    id: 'D1', status: 'decided', title: 'Size class: 6.1" display (body later thickened by D13)',
     detail: 'Chosen over strict ≤6.0" (would need ~9.3 mm) and 6.3" (less compact). Leaves room for 3.5 mm jack, periscope and a 5500 mAh Si-C cell.',
   },
   {
     id: 'D2', status: 'decided', title: 'Camera set: Wide + Ultrawide + 3.5× periscope, all 50 MP',
-    detail: 'Most versatile trio. 40 MP sensors do not exist in the current market; 50 MP is the standard flagship tier. Periscope folds the optical path sideways to fit an 8.6 mm body.',
+    detail: 'Most versatile trio. 40 MP sensors do not exist in the current market; 50 MP is the standard flagship tier. Periscope folds the optical path sideways so the cameras fit inside the body.',
   },
   {
     id: 'D3', status: 'decided', title: 'Positioning: value flagship, $799–899',
@@ -95,7 +96,11 @@ export const DECISIONS = [
     detail: '"Kestrel" is a placeholder. Looking for a 4–5 letter, highly marketable brand name; shortlist under review (needs trademark + domain clearance).',
   },
   {
-    id: 'O8', status: 'open', title: 'Back construction: aluminium vs aluminium/polymer sandwich',
-    detail: 'Option A: aluminium unibody back with a round glass RF window over the Qi2 coil (metal touch, +~$1.5). Option B: internal aluminium plate + nano-textured matte polymer outer skin with the coil between (cheaper, grippy, fingerprint-proof, but the touch surface is plastic). Glass back is no longer the plan.',
+    id: 'D13', status: 'decided', title: 'Flat back, no camera bump: body 10.3 mm',
+    detail: 'Body thickened from 8.6 to 10.3 mm so the camera covers sit flush with the back; the phone lies flat and does not wobble. Camera system unchanged. The extra depth grows the battery from 5500 to 6800 mAh (+17 g).',
+  },
+  {
+    id: 'D12', status: 'decided', title: 'Back: nano-textured aluminium with a round glass Qi2 window',
+    detail: 'Chosen over an all-glass back and over an aluminium/polymer sandwich. Real metal touch, fingerprint-resistant, no shattered backs; Qi2 + NFC pass through a Ø47 mm frosted glass window, cellular through two polymer antenna lines. ≈ +$1.5 BOM vs glass.',
   },
 ];

@@ -54,11 +54,11 @@ export class Viewer extends EventTarget {
     this.container.appendChild(lr.domElement);
     this.labelRenderer = lr;
 
-    this.camera = new THREE.PerspectiveCamera(32, 1, 1, 5000);
+    this.camera = new THREE.PerspectiveCamera(32, 1, 8, 3000);
     this.controls = new OrbitControls(this.camera, r.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
-    this.controls.minDistance = 25;
+    this.controls.minDistance = 20;
     this.controls.maxDistance = 1200;
     this.controls.addEventListener('start', () => { this.anim = null; });
 
@@ -343,7 +343,7 @@ export class Viewer extends EventTarget {
   }
 
   focus(id) {
-    const outer = ['frame', 'backGlass', 'coverGlass', 'cameraDeco', 'btnPower', 'btnVolUp', 'btnVolDown', 'btnAction', 'antennas'];
+    const outer = ['frame', 'backPlate', 'rfWindow', 'coverGlass', 'cameraDeco', 'btnPower', 'btnVolUp', 'btnVolDown', 'btnAction', 'antennas'];
     if (!outer.includes(id) && !this.xray && !this.isolated) {
       this.setXray(true);
       this.dispatchEvent(new CustomEvent('xray', { detail: true }));
@@ -396,6 +396,9 @@ export class Viewer extends EventTarget {
         if (a.t >= 1) this.anim = null;
       }
       this.controls.update();
+      // keep depth precision high: near plane follows the viewing distance
+      const near = THREE.MathUtils.clamp(this.camera.position.distanceTo(this.controls.target) * 0.06, 2, 30);
+      if (Math.abs(near - this.camera.near) > 0.5) { this.camera.near = near; this.camera.updateProjectionMatrix(); }
       this.renderer.render(this.scene, this.camera);
       this.labelRenderer.render(this.scene, this.camera);
       requestAnimationFrame(tick);

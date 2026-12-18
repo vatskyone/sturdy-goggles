@@ -16,13 +16,15 @@ const HX = W / 2, HY = H / 2; // 35.5, 74.3
 export const L = {
   glassW: 67.0, glassH: 144.6, glassR: 9.0,
   innerW: 66.0, innerH: 143.6, innerR: 8.4,
-  zBack: -4.3, zBackGlassIn: -3.65, zMidframe: [2.0, 2.6], zPanel: [2.6, 3.55], zCover: [3.6, 4.3],
+  // flat back (D13): back surface flush with the camera covers
+  zBack: -6.0, zBackGlassIn: -5.35, zMidframe: [2.0, 2.6], zPanel: [2.6, 3.55], zCover: [3.6, 4.3],
   island: { cx: -17.5, cy: 55.5, w: 30, h: 30, r: 7.5 },
   camMain: { x: -24.5, y: 62.5 }, camUltra: { x: -24.5, y: 48 }, camTele: { x: -10, y: 62.5 },
   frontCam: { x: 0, y: 65.5 }, prox: { x: 6.5, y: 66 }, fingerprint: { x: 0, y: -49 },
-  battery: { cx: 0, cy: -18, w: 62, h: 78, z0: -3.25, z1: 1.85 },
+  battery: { cx: 0, cy: -18, w: 62, h: 78, z0: -4.55, z1: 1.85 },
   jackX: 14,
   coil: { x: 0, y: -10 },
+  rfWindowR: 23.5,
 };
 
 // Main board outlines
@@ -120,7 +122,7 @@ function batteryTexture() {
     g.fillStyle = '#e8eaed'; g.textAlign = 'left';
     g.font = '700 44px Inter, system-ui, sans-serif'; g.fillText('Li-ion Si-C', 70, 110);
     g.font = '500 30px Inter, system-ui, sans-serif';
-    ['5500 mAh  ·  21.3 Wh', '3.88 V nominal  ·  4.48 V max', 'Model KB-5500SC', '', 'Do not puncture · Do not heat above 60 °C', 'Stretch-release tabs: pull slowly ↓']
+    ['6800 mAh  ·  26.4 Wh', '3.88 V nominal  ·  4.48 V max', 'Model KB-6800SC', '', 'Do not puncture · Do not heat above 60 °C', 'Stretch-release tabs: pull slowly ↓']
       .forEach((t, i) => g.fillText(t, 70, 180 + i * 48));
     g.strokeStyle = '#7bdc65'; g.lineWidth = 6; g.strokeRect(70, 520, 150, 80); g.fillRect(220, 545, 14, 30);
     g.fillStyle = '#7bdc65'; g.fillRect(80, 530, 100, 60);
@@ -134,7 +136,7 @@ B.frame = () => {
   const bev = 1.2, bs = 0.8;
   const outer = rrShape(W - 2 * bs, H - 2 * bs, PHONE.body.cornerRadius - bs);
   outer.holes.push(rrHole(L.glassW + 0.6, L.glassH + 0.6, L.glassR + 0.3));
-  const band = extrude(outer, -4.3, 4.3, M.alu(), { bevel: bev, bevelSize: bs, bevelSegments: 8 });
+  const band = extrude(outer, L.zBack, 4.3, M.alu(), { bevel: bev, bevelSize: bs, bevelSegments: 8 });
   return group(band);
 };
 
@@ -147,9 +149,19 @@ B.midframe = () => {
   return group(extrude(s, ...L.zMidframe, M.aluRaw()));
 };
 
-B.backGlass = () => {
+B.backPlate = () => {
   const { cx, cy, w, h, r } = L.island;
-  return group(slab(L.glassW, L.glassH, L.glassR, L.zBack, L.zBackGlassIn, M.backGlass(), { holes: [rrHole(w, h, r, cx, cy)] }));
+  const plate = slab(L.glassW, L.glassH, L.glassR, L.zBack, L.zBackGlassIn, M.backAlu(), {
+    holes: [rrHole(w, h, r, cx, cy), circleHole(L.rfWindowR + 0.1, L.coil.x, L.coil.y)],
+  });
+  const line = M.antennaLine();
+  const lines = [36, -60].map((y) => box(L.glassW - 0.6, 1.0, 0, y, L.zBack - 0.01, L.zBackGlassIn - 0.05, line, 0.02));
+  return group(plate, lines);
+};
+
+B.rfWindow = () => {
+  const disc = new THREE.Shape().absarc(L.coil.x, L.coil.y, L.rfWindowR, 0, Math.PI * 2, false);
+  return group(extrude(disc, L.zBack, L.zBackGlassIn, M.rfGlass(), { curveSegments: 64 }));
 };
 
 B.cameraDeco = () => {
@@ -158,7 +170,8 @@ B.cameraDeco = () => {
     circleHole(5.6, L.camMain.x, L.camMain.y), circleHole(4.2, L.camUltra.x, L.camUltra.y),
     circleHole(4.0, L.camTele.x, L.camTele.y), circleHole(1.9, -10, 47.5), circleHole(1.3, -5, 47.5), circleHole(0.5, -5, 67),
   ];
-  const plate = slab(w - 0.2, h - 0.2, r, -5.6, -3.7, M.alu(), { cx, cy, holes });
+  // flush inlay (same level as the back plate), tinted like the Qi2 window
+  const plate = slab(w - 0.2, h - 0.2, r, L.zBack, L.zBackGlassIn, M.antennaLine(), { cx, cy, holes });
   const rings = [
     ring(6.6, 5.6, L.camMain.x, L.camMain.y, -6.0, -5.6, M.steel()),
     ring(5.0, 4.2, L.camUltra.x, L.camUltra.y, -6.0, -5.6, M.steel()),
@@ -177,8 +190,8 @@ B.antennas = () => {
   const m = M.antenna();
   const strips = [];
   for (const x of [-20, 22]) {
-    strips.push(box(1.2, 2.8, x, HY - 1.35, -3.0, 3.0, m, 0.1));
-    strips.push(box(1.2, 2.8, x, -HY + 1.35, -3.0, 3.0, m, 0.1));
+    strips.push(box(1.2, 2.8, x, HY - 1.35, -4.7, 3.0, m, 0.1));
+    strips.push(box(1.2, 2.8, x, -HY + 1.35, -4.7, 3.0, m, 0.1));
   }
   // LDS antennas (Wi-Fi/GNSS) near the top inside
   const lds = M.flex(); lds.color.set('#a07a3a');
@@ -293,11 +306,11 @@ B.battery = () => {
 B.wireless = () => {
   const { x, y } = L.coil;
   const parts = [];
-  const ferrite = ring(22, 8.5, x, y, -3.34, -3.28, M.ferrite());
+  const ferrite = ring(22, 8.5, x, y, -4.84, -4.78, M.ferrite());
   parts.push(ferrite);
   for (let i = 0; i < 9; i++) {
     const r0 = 9 + i * 1.4;
-    parts.push(ring(r0 + 1.05, r0, x, y, -3.55, -3.34, M.copper()));
+    parts.push(ring(r0 + 1.05, r0, x, y, -5.10, -4.84, M.copper()));
   }
   // segmented magnet ring
   const mag = M.magnet();
@@ -306,10 +319,10 @@ B.wireless = () => {
     const s = new THREE.Shape();
     s.absarc(x, y, 27.6, a0, a1, false);
     s.absarc(x, y, 25.4, a1, a0, true);
-    parts.push(extrude(s, -3.56, -3.3, mag));
+    parts.push(extrude(s, -5.12, -4.80, mag));
   }
-  parts.push(box(7, 2.6, x, y - 31.5, -3.56, -3.3, M.magnet(), 0.2)); // orientation magnet
-  parts.push(box(3, 14, x + 23, y + 18, -3.42, -3.34, M.flex(), 0.05)); // coil flex
+  parts.push(box(7, 2.6, x, y - 31.5, -5.12, -4.80, M.magnet(), 0.2)); // orientation magnet
+  parts.push(box(3, 14, x + 23, y + 18, -4.92, -4.84, M.flex(), 0.05)); // coil flex
   return group(parts);
 };
 
@@ -437,8 +450,8 @@ B.mainFlex = () => {
 
 const sideKey = (side, yc, len, knurl = false) => {
   const x = side * (HX - 0.05);
-  const parts = [box(1.6, len, x, yc, -1.35, 1.35, M.alu(), 0.55)];
-  if (knurl) for (let i = -2; i <= 2; i++) parts.push(box(1.62, 0.25, x + side * 0.02, yc + i * 0.9, -1.0, 1.0, M.steel(), 0.05));
+  const parts = [box(1.6, len, x, yc, -2.2, 0.5, M.alu(), 0.55)];
+  if (knurl) for (let i = -2; i <= 2; i++) parts.push(box(1.62, 0.25, x + side * 0.02, yc + i * 0.9, -1.85, 0.15, M.steel(), 0.05));
   return group(parts);
 };
 
@@ -449,9 +462,9 @@ B.btnAction = () => sideKey(-1, 44, 6, true);
 
 B.keyFlex = () => {
   const f = M.flex();
-  const domes = [44.9, 43.1, 30, 17].map((yy) => cyl(0.9, -32.5, yy, -0.4, 0.4, M.steel(), 16));
+  const domes = [44.9, 43.1, 30, 17].map((yy) => cyl(0.9, -32.5, yy, -1.25, -0.45, M.steel(), 16));
   domes.forEach((d) => d.rotation.set(0, Math.PI / 2, 0));
-  return group(box(0.25, 40, -32.8, 30, -1.5, 1.5, f, 0.05), domes);
+  return group(box(0.25, 40, -32.8, 30, -2.35, 0.65, f, 0.05), domes);
 };
 
 B.haptics = () => group(
