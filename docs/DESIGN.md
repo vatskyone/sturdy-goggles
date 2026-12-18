@@ -35,6 +35,12 @@
   The glass panel also opens the back to RF, so no antenna lines are needed. The alignment magnets work through the aluminium.
 * **Audio (decided, D16):** balanced stereo: bottom 1115 speaker + new top speaker firing out of the top edge, earpiece as a top tweeter, Dolby Atmos
 * **SIM:** nano-SIM tray on the right edge above the power button, plus eSIM
+* **Camera suppliers locked (D17):** main camera = OmniVision OV50H sensor in a Sunny Optical module
+  (8P lens, sensor-shift OIS); periscope = Sony LYT-600 sensor in a Sunny Optical module (prism-shift OIS).
+* **Dense internals (D18):** every empty pocket of the cavity is put to work: a magnesium mid-frame (−2.8 g),
+  a 3 cc bottom speaker chamber with acoustic beads, a back chamber for the earpiece, a full-size vibration motor,
+  shield cans on both sides of both boards, and NFC on the Qi2 coil. Free cavity volume went from 31.8 to about 23 cm³;
+  what is left is the battery swelling gap (~1 mm), the camera bay set by the 7.1 mm main camera, and assembly clearances.
 
 * **Name: Talo** (Finnish for "house"; earlier codename Kestrel). First-pass check found no live electronics mark;
   formal trademark clearance (USPTO / EUIPO / WIPO), domain and social handles still to do.
@@ -48,9 +54,9 @@ The full log lives in `src/data/phone.js` → `DECISIONS` and in the app's *Deci
 |---|---|
 | −6.0 … −5.35 | Nano-textured aluminium back plate, flush full-width camera panel (sapphire covers), 64 × 107.8 mm frosted glass Qi2/NFC panel |
 | −5.35 … −4.98 | Qi2 coil, ferrite, magnet ring |
-| −3.78 … +1.85 | Battery, 5.6 mm (lower 2/3 of the phone) **or** stacked main board + cameras (top third) |
-| +1.55 … +2.0 | Vapour chamber (over SoC) / graphite sheet |
-| +2.0 … +2.6 | Aluminium midframe |
+| −4.7 … +1.45 | Battery 71.3 × 62 × 6.15 mm (lower 2/3 of the phone) **or** stacked main board + cameras (top third) |
+| +1.55 … +2.0 | L-shaped vapour chamber (over SoC) / graphite sheet over the battery |
+| +2.0 … +2.6 | Magnesium (AZ91D) midframe plate, bonded to the aluminium band |
 | +2.6 … +3.55 | LTPO AMOLED panel stack |
 | +3.6 … +4.3 | Cover glass (Victus 2) |
 
@@ -71,7 +77,7 @@ The hardware is already unified: the SoC's CPU, GPU, NPU and ISP all address the
 
 * **BOM estimate:** ≈ $450 (12/256 SKU, see app BOM tab). With assembly, royalties, packaging and logistics ≈ $485 landed.
   At ~1.65× landed cost → $799 retail is viable with thin-but-healthy margins.
-* **Mass estimate:** ≈ 197 g (parts incl. 77 g battery). Target < 200 g (D14).
+* **Mass estimate:** ≈ 199 g (parts incl. 77 g battery). Target < 200 g (D14).
 * **Battery life estimate:** 10–12 h screen-on mixed use; ~1.75 days typical.
 
 All cost/mass figures are planning estimates, not supplier quotes.

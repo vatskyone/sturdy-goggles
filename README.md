@@ -1,7 +1,8 @@
 # Talo — phone concept & 3D visualizer
 
 A compact 6.1" value-flagship smartphone concept, and an interactive Three.js
-visualizer of every hardware part: exploded view, X-ray, section cuts, a
+visualizer of every hardware part. It opens on a product overview page with live
+renders in each colour; *Explore in 3D* gives an exploded view, see-inside mode, X-ray, section cuts, a
 searchable parts list with specs/suppliers/notes, a bill of materials, a
 decision log and per-part review comments.
 
@@ -27,6 +28,7 @@ site in `dist/` that can be hosted anywhere (GitHub Pages, any file server).
 | Inspect a part | Click it in 3D or in the left list |
 | Fly to a part | Double-click, or **F** / *Focus* (interior parts switch on X-ray automatically) |
 | Explode | **E**, or the slider (Tight / Normal / Wide spread) |
+| See inside | **N** / *Inside* — casings turn see-through, showing each part's internals (lens stacks, battery layers, speaker chambers…) |
 | X-ray | **X** — everything except the selection becomes ghosted |
 | Section cut | **S** — slice across (stack-up), lengthwise or through the thickness; drag the offset |
 | Isolate | **I** / *Isolate* — show only the part (and what is mounted on it) |

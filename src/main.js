@@ -1,37 +1,63 @@
 import { Viewer } from './scene/viewer.js';
-import { PHONE } from './data/phone.js';
 import { partById } from './data/parts.js';
 import { initSidebar } from './ui/sidebar.js';
 import { initInspector } from './ui/inspector.js';
 import { renderSpec, renderBom, renderDecisions, download, toast, framed } from './ui/panels.js';
 import { comments } from './ui/store.js';
 import { initSharedComments } from './ui/shared-comments.js';
+import { renderOverview } from './ui/overview.js';
 
 const $ = (id) => document.getElementById(id);
-document.getElementById('version').textContent = PHONE.version;
 
 const viewer = new Viewer($('viewport'));
 window.viewer = viewer; // handy for debugging from the console
 
-// ── Tabs / overlay panels ────────────────────────────────────────────────
-const panels = { spec: $('panel-spec'), bom: $('panel-bom'), decisions: $('panel-decisions') };
-let currentTab = 'viewer';
+// ── Pages / tabs ─────────────────────────────────────────────────────────
+const panels = { overview: $('panel-overview'), spec: $('panel-spec'), bom: $('panel-bom'), decisions: $('panel-decisions') };
+let currentTab = 'overview';
+let overview;
 function openTab(name) {
+  if (!(name in panels) && name !== 'viewer') return;
   currentTab = name;
-  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
+  document.body.dataset.tab = name;
+  document.querySelectorAll('.tab').forEach((t) => {
+    const on = t.dataset.tab === name;
+    t.classList.toggle('active', on);
+    t.setAttribute('aria-selected', on);
+  });
   for (const [k, el] of Object.entries(panels)) el.hidden = k !== name;
-  const inViewer = name === 'viewer';
-  $('toolbar').hidden = !inViewer;
-  $('view-pad').hidden = !inViewer;
-  $('hud').hidden = !inViewer;
+  if (name === 'viewer') window.dispatchEvent(new Event('resize'));
+  else document.querySelector('.pages').scrollTop = 0;
+  if (name === 'overview') overview?.paint();
 }
-document.querySelector('.tabs').addEventListener('click', (e) => {
-  const t = e.target.closest('.tab');
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('header [data-tab]');
   if (t) openTab(t.dataset.tab);
 });
+
+// ── Colour ───────────────────────────────────────────────────────────────
+let finish = 'midnight';
+function setFinish(f) {
+  finish = f;
+  viewer.setFinish(f);
+  $('finish').value = f;
+  document.querySelectorAll('#swatches .swatch').forEach((b) => {
+    b.classList.toggle('active', b.dataset.finish === f);
+    b.setAttribute('aria-checked', b.dataset.finish === f);
+  });
+  overview?.sync();
+  if (currentTab === 'overview') overview?.paint();
+}
+$('swatches').addEventListener('click', (e) => { const b = e.target.closest('.swatch'); if (b) setFinish(b.dataset.finish); });
+
 renderSpec(panels.spec);
 renderBom(panels.bom, (id) => { openTab('viewer'); viewer.select(id); viewer.focus(id); });
 renderDecisions(panels.decisions);
+overview = renderOverview(panels.overview, viewer, {
+  openTab, setFinish, getFinish: () => finish,
+  exploreInside: () => { openTab('viewer'); setInside(true); viewer.setExplode(1); viewer.setView('iso'); },
+});
+overview.sync();
 
 initSidebar(viewer);
 initInspector(viewer, { openTab });
@@ -52,6 +78,10 @@ viewer.addEventListener('xray', (e) => toggleBtn($('btn-xray'), e.detail));
 const labels = () => { viewer.setLabels(!viewer.labels); toggleBtn($('btn-labels'), viewer.labels); };
 $('btn-xray').addEventListener('click', xray);
 $('btn-labels').addEventListener('click', labels);
+const setInside = (on) => viewer.setInside(on);
+viewer.addEventListener('inside', (e) => toggleBtn($('btn-inside'), e.detail));
+const inside = () => setInside(!viewer.inside);
+$('btn-inside').addEventListener('click', inside);
 
 const secRanges = { x: 37, y: 76, z: 7 };
 const sectionSync = () => {
@@ -86,6 +116,7 @@ const reset = () => {
   viewer.hiddenCats.clear();
   viewer.select(null);
   viewer.setXray(false); toggleBtn($('btn-xray'), false);
+  setInside(false);
   viewer.setExplode(0);
   viewer.setView('iso');
 };
@@ -102,7 +133,7 @@ viewer.addEventListener('hover', (e) => {
 });
 
 // ── Top actions ─────────────────────────────────────────────────────────
-$('finish').addEventListener('change', (e) => viewer.setFinish(e.target.value));
+$('finish').addEventListener('change', (e) => setFinish(e.target.value));
 $('btn-shot').addEventListener('click', () => download(`talo-${Date.now()}.png`, viewer.screenshot()));
 $('btn-export').addEventListener('click', () => download('talo-comments.json', comments.exportJSON()));
 if (framed) { $('btn-shot').hidden = true; $('btn-export').textContent = 'Copy comments'; }
@@ -113,6 +144,7 @@ comments.addEventListener('change', () => {
   $('btn-import').hidden = shared;
 });
 initSharedComments(viewer, { openTab, activeTab: () => currentTab });
+openTab(location.hash === '#explore' ? 'viewer' : 'overview');
 $('file-import').addEventListener('change', async (e) => {
   const f = e.target.files[0];
   if (!f) return;
@@ -125,14 +157,16 @@ $('file-import').addEventListener('change', async (e) => {
 const views = ['front', 'back', 'left', 'right', 'top', 'bottom', 'iso', 'isoBack'];
 window.addEventListener('keydown', (e) => {
   if (e.target.matches('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (currentTab !== 'viewer' && e.key !== 'Escape') return;
   const k = e.key.toLowerCase();
   if (k === 'e') toggleExplode();
   else if (k === 'x') xray();
+  else if (k === 'n') inside();
   else if (k === 'l') labels();
   else if (k === 's') section();
   else if (k === 'r') reset();
   else if (k === 'f' && viewer.selected) viewer.focus(viewer.selected);
   else if (k === 'i' && viewer.selected) viewer.isolate(viewer.isolated ? null : [viewer.selected]);
-  else if (k === 'escape') { viewer.select(null); openTab('viewer'); }
+  else if (k === 'escape') { viewer.select(null); if (currentTab !== 'overview') openTab('viewer'); }
   else if (/^[1-8]$/.test(k)) viewer.setView(views[+k - 1]);
 });

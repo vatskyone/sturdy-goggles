@@ -63,7 +63,7 @@ export function initInspector(viewer, { openTab }) {
         <ul class="plain">${openParts.map((p) => `<li><button class="chip" data-select="${p.id}"><span class="badge ${p.status}">${p.status}</span>${esc(p.name)}</button></li>`).join('')}</ul></section>
       <section><h3>How to use</h3><ul class="notes">
         <li>Click a part in 3D or in the list. Double-click to fly to it.</li>
-        <li><b>E</b> explode · <b>X</b> x-ray · <b>L</b> labels · <b>S</b> section · <b>F</b> focus · <b>I</b> isolate · <b>R</b> reset · <b>Esc</b> clear · <b>1–8</b> views</li>
+        <li><b>E</b> explode · <b>N</b> see inside · <b>X</b> x-ray · <b>L</b> labels · <b>S</b> section · <b>F</b> focus · <b>I</b> isolate · <b>R</b> reset · <b>Esc</b> clear · <b>1–8</b> views</li>
         <li>${comments.shared ? 'Comments are shared: they live on this page for everyone who can open it.' : 'Comments are saved in this browser. Use <i>Export comments</i> to share or commit them.'}</li>
       </ul></section>
       ${commentBlock('_project', 'Project discussion')}
@@ -86,6 +86,7 @@ export function initInspector(viewer, { openTab }) {
         <p class="summary">${esc(p.summary)}</p>
       </div>
       <div class="actions">
+        <button class="btn" data-act="inside">${viewer.inside ? 'Close casing' : 'See inside'}</button>
         <button class="btn" data-act="focus">Focus</button>
         <button class="btn" data-act="isolate">${viewer.isolated ? 'Show all' : 'Isolate'}</button>
         <button class="btn" data-act="hide">Hide</button>
@@ -123,6 +124,7 @@ export function initInspector(viewer, { openTab }) {
     const act = t.closest('[data-act]')?.dataset.act;
     const id = viewer.selected;
     if (act === 'focus') viewer.focus(id);
+    if (act === 'inside') { viewer.setInside(!viewer.inside); if (viewer.inside) viewer.focus(id); }
     if (act === 'isolate') {
       if (viewer.isolated) viewer.isolate(null);
       else viewer.isolate([id, ...PARTS.filter((p) => p.mount === id).map((p) => p.id)]);
@@ -158,6 +160,7 @@ export function initInspector(viewer, { openTab }) {
 
   viewer.addEventListener('select', render);
   viewer.addEventListener('isolate', render);
+  viewer.addEventListener('inside', render);
   comments.addEventListener('change', render);
   render();
   return { render };

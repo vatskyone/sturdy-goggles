@@ -19,6 +19,7 @@ export class Viewer extends EventTarget {
     this.explodeTarget = 0;
     this.explodeScale = 1.5;
     this.xray = false;
+    this.inside = false;
     this.selected = null;
     this.hovered = null;
     this.isolated = null;
@@ -94,12 +95,13 @@ export class Viewer extends EventTarget {
     grid.position.y = -120;
     grid.material.transparent = true;
     grid.material.opacity = 0.35;
+    grid.visible = false; // light product-page look: the phone floats on a soft gradient
     s.add(grid);
     this.grid = grid;
 
     // clipping plane (section view) + visual helper
     this.clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
-    const helperMat = new THREE.MeshBasicMaterial({ color: '#4fd8c9', transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false });
+    const helperMat = new THREE.MeshBasicMaterial({ color: '#0a84ff', transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false });
     this.clipHelper = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), helperMat);
     this.clipHelper.visible = false;
     s.add(this.clipHelper);
@@ -162,7 +164,7 @@ export class Viewer extends EventTarget {
         if (this.section.enabled && this.clipPlane.distanceToPoint(h.point) < 0) continue;
         const id = h.object.userData.partId;
         // see-through things (cover glass, x-rayed parts) only win if nothing solid is behind them
-        const faint = this.xray ? id !== this.selected : h.object.material.userData.base?.opacity < 0.35;
+        const faint = this.xray ? id !== this.selected : h.object.material.opacity < 0.35;
         if (faint) { fallback ??= id; continue; }
         return id;
       }
@@ -219,8 +221,8 @@ export class Viewer extends EventTarget {
 
   #applyLook() {
     const sel = this.selected, hov = this.hovered;
-    const accent = new THREE.Color('#4fd8c9');
-    const hover = new THREE.Color('#ffffff');
+    const accent = new THREE.Color('#0a84ff');
+    const hover = new THREE.Color('#7fb8ff');
     for (const [id, p] of this.parts) {
       p.root.visible = this.#visible(id);
       if (p.label) {
@@ -230,11 +232,17 @@ export class Viewer extends EventTarget {
         p.label.visible = shown && p.root.visible && !clipped;
       }
       const faded = this.xray && id !== sel;
+      // "See inside": casings of every part (or only the selected one) turn see-through
+      const opened = this.inside && (!sel || id === sel || this.isolated);
       for (const mesh of p.meshes) {
         const m = mesh.material, b = m.userData.base;
         if (faded) {
           m.transparent = true;
           m.opacity = Math.min(b.opacity, 0.14);
+          m.depthWrite = false;
+        } else if (opened && mesh.userData.shell) {
+          m.transparent = true;
+          m.opacity = Math.min(b.opacity, 0.16);
           m.depthWrite = false;
         } else {
           m.transparent = b.transparent;
@@ -273,6 +281,7 @@ export class Viewer extends EventTarget {
   }
 
   setXray(on) { this.xray = on; this.#applyLook(); }
+  setInside(on) { this.inside = on; this.#applyLook(); this.dispatchEvent(new CustomEvent('inside', { detail: on })); }
   setLabels(on) { this.labels = on; this.#applyLook(); }
   setCategoryVisible(cat, vis) { vis ? this.hiddenCats.delete(cat) : this.hiddenCats.add(cat); this.#applyLook(); }
   setPartVisible(id, vis) { vis ? this.hiddenParts.delete(id) : this.hiddenParts.add(id); this.#applyLook(); }
@@ -303,6 +312,7 @@ export class Viewer extends EventTarget {
   }
 
   setFinish(key) {
+    this.finishKey = key;
     setFinish(key);
     const f = getFinish();
     for (const p of this.parts.values())
@@ -384,6 +394,46 @@ export class Viewer extends EventTarget {
     };
   }
 
+  /**
+   * Render a product shot off-screen (transparent background) without disturbing the live view:
+   * { view, explode 0…1, finish, inside, w, h, zoom, crop } → PNG data URL.
+   * crop (a fraction, e.g. 0.04) trims the empty margin to the phone's bounds plus that padding.
+   */
+  snapshot({ view = 'iso', explode = 0, finish, inside = false, w = 1400, h = 1000, zoom = 1, crop } = {}) {
+    const r = this.renderer, cam = this.camera;
+    const prev = {
+      pos: cam.position.clone(), tgt: this.controls.target.clone(), aspect: cam.aspect, near: cam.near,
+      explode: this.explode, target: this.explodeTarget, sel: this.selected, hov: this.hovered, inside: this.inside,
+      finish: this.finishKey || 'midnight', size: r.getSize(new THREE.Vector2()), ratio: r.getPixelRatio(), xray: this.xray,
+    };
+    this.selected = null; this.hovered = null; this.xray = false; this.inside = inside;
+    this.explode = this.explodeTarget = explode;
+    this.#applyExplode();
+    this.#applyLook();
+    if (finish) this.setFinish(finish);
+    for (const p of this.parts.values()) if (p.label) p.label.visible = false;
+    this.setView(view, false);
+    cam.position.sub(this.controls.target).multiplyScalar(1 / zoom).add(this.controls.target);
+    r.setPixelRatio(1);
+    r.setSize(w, h, false);
+    cam.aspect = w / h;
+    cam.near = 8;
+    cam.updateProjectionMatrix();
+    r.render(this.scene, cam);
+    const url = crop == null ? r.domElement.toDataURL('image/png') : cropToContent(r.domElement, crop);
+    // restore
+    r.setPixelRatio(prev.ratio);
+    r.setSize(prev.size.x, prev.size.y);
+    cam.aspect = prev.aspect; cam.near = prev.near; cam.updateProjectionMatrix();
+    cam.position.copy(prev.pos); this.controls.target.copy(prev.tgt); this.controls.update();
+    this.selected = prev.sel; this.hovered = prev.hov; this.xray = prev.xray; this.inside = prev.inside;
+    this.explode = prev.explode; this.explodeTarget = prev.target;
+    if (finish) this.setFinish(prev.finish);
+    this.#applyExplode();
+    this.#applyLook();
+    return url;
+  }
+
   screenshot() {
     this.renderer.render(this.scene, this.camera);
     return this.renderer.domElement.toDataURL('image/png');
@@ -418,4 +468,24 @@ export class Viewer extends EventTarget {
     };
     requestAnimationFrame(tick);
   }
+}
+
+/** Copy the canvas, trimmed to its non-transparent pixels plus `pad` (a fraction of the larger side). */
+function cropToContent(src, pad) {
+  const c = document.createElement('canvas');
+  c.width = src.width; c.height = src.height;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(src, 0, 0);
+  const { data, width: W, height: H } = g.getImageData(0, 0, c.width, c.height);
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (data[(y * W + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  if (x1 < 0) return c.toDataURL('image/png');
+  const p = Math.round(Math.max(x1 - x0, y1 - y0) * pad);
+  x0 = Math.max(0, x0 - p); y0 = Math.max(0, y0 - p); x1 = Math.min(W - 1, x1 + p); y1 = Math.min(H - 1, y1 + p);
+  const o = document.createElement('canvas');
+  o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+  o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+  return o.toDataURL('image/png');
 }

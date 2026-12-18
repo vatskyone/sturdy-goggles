@@ -104,6 +104,14 @@ export const DECISIONS = [
     detail: '6000 mAh Si-C (23.3 Wh, ≈ 1.75 days typical) keeps the phone at ≈ 197 g. 6800 mAh was considered (≈ 207 g) and rejected for weight.',
   },
   {
+    id: 'D18', status: 'decided', title: 'Dense internals: reshaped battery, bigger speaker chamber, magnesium mid-frame',
+    detail: 'A cavity scan found 31.8 cm³ of empty space inside the 10.3 mm body. Same 6000 mAh cell made thicker and shorter; bottom speaker back volume 1.2 → 3 cc; larger haptic motor; L-shaped board sandwich and vapour chamber; boards shielded on both sides. The extra ≈ 4 g is paid for by a magnesium mid-frame (−2.8 g), so the phone stays under 200 g. About 23 cm³ remains: battery swelling gap, the Qi2/NFC layer, insulation behind the boards, antenna keep-outs, and the camera zone, where the 7.1 mm main camera sets the thickness. Using that space for battery would add weight (≈ +6 g for +550 mAh).',
+  },
+  {
+    id: 'D17', status: 'decided', title: 'Camera suppliers: OmniVision OV50H main, Sony LYT-600 periscope, Sunny Optical modules',
+    detail: 'Main: OV50H 1/1.3" in a Sunny Optical module with 8P lens and sensor-shift OIS. Periscope: Sony LYT-600 1/1.95" in a Sunny Optical folded module with prism-shift OIS. One module maker for both makes colour and white-balance matching across the zoom range easier. Costs are estimates until quotes are in.',
+  },
+  {
     id: 'D16', status: 'decided', title: 'Audio: balanced stereo (2 speakers + earpiece) rather than 4 speakers',
     detail: 'Approved: a second boxed speaker in the top corner firing out of the top edge, matched by DSP to the bottom 1115 speaker, with the earpiece as a top tweeter and Dolby Atmos / spatial audio with head tracking. That gives real left/right stereo in landscape for ≈ +$1.4 and 1.6 g. Four speakers (2 top + 2 bottom) would need ≈ 2 cc more volume: about 600 mAh of battery or the jack, plus ≈ $3 and 4 g, for little audible gain, since speakers this close together cannot create real surround; the "surround" effect comes from DSP either way.',
   },

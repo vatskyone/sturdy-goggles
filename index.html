@@ -4,44 +4,51 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Talo phone visualizer</title>
-    <meta name="claude:search" content="Interactive 3D hardware visualizer for the Talo smartphone concept. Orbit the phone, explode it into layers, x-ray or slice it, and click any part to see specs, suppliers, cost, mass and engineering notes. Includes a spec sheet, bill of materials and decision log with review comments. Dark technical engineering-viewer look, like a CAD exploded-view browser." />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='8' y='2' width='16' height='28' rx='4' fill='%234fd8c9'/></svg>" />
+    <meta name="claude:search" content="Product page and interactive 3D hardware visualizer for the Talo smartphone concept. Overview with live product renders in three colours, then explore the phone in 3D: explode it, see inside every part, slice it, and click any part for specs, suppliers, cost, mass and engineering notes. Tech specs, parts list (bill of materials) and decision log with shared comments. Clean light product-page look: white and light grey, large type, frosted navigation bar, pill buttons." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='8' y='2' width='16' height='28' rx='4' fill='%231d1d1f'/></svg>" />
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
-  <body>
-    <header class="topbar">
-      <div class="brand">
-        <span class="mark" aria-hidden="true"></span>
-        <div>
-          <div class="brand-name">Talo <span class="muted">phone</span></div>
-          <div class="brand-sub" id="version"></div>
-        </div>
-      </div>
-      <nav class="tabs" role="tablist">
-        <button class="tab active" data-tab="viewer">3D viewer</button>
-        <button class="tab" data-tab="spec">Spec sheet</button>
-        <button class="tab" data-tab="bom">Bill of materials</button>
-        <button class="tab" data-tab="decisions">Decisions</button>
-      </nav>
-      <div class="top-actions">
-        <label class="select-wrap" title="Colourway">
-          <span>Finish</span>
-          <select id="finish">
+  <body data-tab="overview">
+    <header class="nav">
+      <div class="nav-inner">
+        <button class="wordmark" data-tab="overview">Talo</button>
+        <nav class="tabs" role="tablist">
+          <button class="tab active" data-tab="overview">Overview</button>
+          <button class="tab" data-tab="viewer">Explore in 3D</button>
+          <button class="tab" data-tab="spec">Tech Specs</button>
+          <button class="tab" data-tab="bom">Parts</button>
+          <button class="tab" data-tab="decisions">Decisions</button>
+        </nav>
+        <div class="top-actions">
+          <div class="swatches" id="swatches" role="radiogroup" aria-label="Colour">
+            <button class="swatch active" data-finish="midnight" style="--sw:#22304f" title="Midnight Blue" role="radio" aria-checked="true"></button>
+            <button class="swatch" data-finish="burgundy" style="--sw:#5e1f2e" title="Burgundy" role="radio" aria-checked="false"></button>
+            <button class="swatch" data-finish="ivory" style="--sw:#dcd3bf" title="Ivory" role="radio" aria-checked="false"></button>
+          </div>
+          <select id="finish" class="visually-hidden" aria-hidden="true" tabindex="-1">
             <option value="midnight">Midnight Blue</option>
             <option value="burgundy">Burgundy</option>
             <option value="ivory">Ivory</option>
           </select>
-        </label>
-        <button class="btn ghost" id="btn-shot" title="Save a PNG of the viewport">Screenshot</button>
-        <button class="btn ghost" id="btn-export" title="Download all comments as JSON">Export comments</button>
-        <label class="btn ghost" id="btn-import" title="Load comments from a JSON export">Import<input type="file" id="file-import" accept="application/json" hidden /></label>
+          <button class="link" id="btn-shot" title="Save a PNG of the 3D view">Screenshot</button>
+          <button class="link" id="btn-export" title="Download all comments as JSON">Export comments</button>
+          <label class="link" id="btn-import" title="Load comments from a JSON export">Import<input type="file" id="file-import" accept="application/json" hidden /></label>
+          <button class="pill" data-tab="viewer">Explore</button>
+        </div>
       </div>
     </header>
+
+    <div class="pages">
+      <section class="page" id="panel-overview"></section>
+      <section class="page" id="panel-spec" hidden></section>
+      <section class="page" id="panel-bom" hidden></section>
+      <section class="page" id="panel-decisions" hidden></section>
+    </div>
 
     <div class="layout">
       <aside class="sidebar" id="sidebar">
         <div class="side-head">
-          <input type="search" id="search" placeholder="Search parts, specs, suppliers…" autocomplete="off" />
+          <input type="search" id="search" placeholder="Search parts, specs, suppliers" autocomplete="off" />
         </div>
         <div class="part-tree" id="part-tree"></div>
         <div class="side-foot" id="side-foot"></div>
@@ -67,7 +74,7 @@
 
         <div class="toolbar" id="toolbar">
           <div class="tool-group explode">
-            <button class="btn icon" id="btn-explode" title="Toggle explode (E)">Explode</button>
+            <button class="btn" id="btn-explode" title="Toggle explode (E)">Explode</button>
             <input type="range" id="explode" min="0" max="100" value="0" aria-label="Explode amount" />
             <span class="val" id="explode-val">0%</span>
             <select id="explode-scale" title="Explode spread">
@@ -76,7 +83,8 @@
               <option value="2.6">Wide</option>
             </select>
           </div>
-          <div class="tool-group">
+          <div class="tool-group segmented">
+            <button class="btn toggle" id="btn-inside" title="See inside: casings turn see-through (N)">Inside</button>
             <button class="btn toggle" id="btn-xray" title="X-ray (X)">X-ray</button>
             <button class="btn toggle active" id="btn-labels" title="Labels (L)">Labels</button>
             <button class="btn toggle" id="btn-section" title="Section cut (S)">Section</button>
@@ -93,13 +101,9 @@
             </select>
             <input type="range" id="section-offset" min="-76" max="76" step="0.1" value="44" aria-label="Section offset" />
             <span class="val" id="section-val">44.0 mm</span>
-            <button class="btn icon" id="section-flip" title="Flip side">Flip</button>
+            <button class="btn" id="section-flip" title="Flip side">Flip</button>
           </div>
         </div>
-
-        <section class="panel-overlay" id="panel-spec" hidden></section>
-        <section class="panel-overlay" id="panel-bom" hidden></section>
-        <section class="panel-overlay" id="panel-decisions" hidden></section>
       </main>
 
       <aside class="inspector" id="inspector"></aside>

@@ -5,10 +5,10 @@ import { esc, money, grams, when } from './format.js';
 import { comments } from './store.js';
 
 export function renderSpec(el) {
-  el.innerHTML = `
-    <h1>${esc(PHONE.codename)} — spec sheet</h1>
+  el.innerHTML = `<div class="doc">
+    <h1>${esc(PHONE.codename)} — Tech Specs</h1>
     <p class="lead">${esc(PHONE.tagline)} Target price ${esc(PHONE.targetPrice)}.</p>
-    <table class="spec-table">${SPEC_SHEET.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>`;
+    <table class="spec-table">${SPEC_SHEET.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div>`;
 }
 
 export function renderBom(el, onSelect) {
@@ -26,8 +26,8 @@ export function renderBom(el, onSelect) {
     });
     const cost = rows.reduce((a, p) => a + (p.cost || 0), 0);
     const mass = rows.reduce((a, p) => a + (p.mass || 0), 0);
-    el.innerHTML = `
-      <h1>Bill of materials</h1>
+    el.innerHTML = `<div class="doc">
+      <h1>Parts</h1>
       <p class="lead">Estimated per-unit costs for the 12 GB / 256 GB SKU at ~500k units/year. Excludes assembly/test (~$18), packaging (~$4), royalties (~$12) and logistics.
         Typical retail ≈ 1.8–2.1× BOM → supports the ${esc(PHONE.targetPrice.split('·')[0].trim())} price point.</p>
       <div class="bom-tools">
@@ -35,7 +35,7 @@ export function renderBom(el, onSelect) {
         <button class="btn" id="bom-csv">${framed ? 'Copy CSV' : 'Download CSV'}</button>
         <span class="muted">${rows.length} parts · click a row to inspect it in 3D</span>
       </div>
-      <table class="bom"><thead><tr>${cols.map(([k, l, n]) => `<th class="${n ? 'num' : ''}" data-k="${k}">${l}${sortKey === k ? (dir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead>
+      <div class="card"><table class="bom"><thead><tr>${cols.map(([k, l, n]) => `<th class="${n ? 'num' : ''}" data-k="${k}">${l}${sortKey === k ? (dir > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead>
       <tbody>${rows.map((p) => `<tr data-id="${p.id}">
         <td>${esc(p.name)}${!comments.shared && comments.count(p.id) ? ` <span class="muted">💬${comments.count(p.id)}</span>` : ''}</td>
         <td><span class="dot" style="--c:${CATEGORIES[p.cat].color};display:inline-block;margin-right:6px"></span>${esc(CATEGORIES[p.cat].label)}</td>
@@ -43,7 +43,7 @@ export function renderBom(el, onSelect) {
         <td class="muted">${esc(p.suppliers?.[0] || '—')}</td>
         <td class="num">${p.cost ? p.cost.toFixed(2) : '—'}</td>
         <td class="num">${p.mass ? p.mass.toFixed(1) : '—'}</td></tr>`).join('')}</tbody>
-      <tfoot><tr><td colspan="4">Total</td><td class="num">${money(cost)}</td><td class="num">${grams(mass)}</td></tr></tfoot></table>`;
+      <tfoot><tr><td colspan="4">Total</td><td class="num">${money(cost)}</td><td class="num">${grams(mass)}</td></tr></tfoot></table></div></div>`;
   };
   el.addEventListener('click', (e) => {
     const th = e.target.closest('th[data-k]');
@@ -81,12 +81,13 @@ export function renderDecisions(el) {
   const draw = () => {
     const openItems = DECISIONS.filter((d) => d.status === 'open');
     el.innerHTML = `
-      <h1>Decision log</h1>
+      <div class="doc">
+      <h1>Decisions</h1>
       <p class="lead">What has been agreed, and what still needs a call. Open items carry a recommendation; comment to push back or decide.</p>
-      <h3 class="muted" style="margin:0 0 10px">Open</h3>
+      <h3 class="sec">Open</h3>
       ${openItems.length ? `<div class="decisions">${openItems.map(card).join('')}</div>` : '<p class="empty">No open decisions — everything below is locked.</p>'}
-      <h3 class="muted" style="margin:24px 0 10px">Decided</h3>
-      <div class="decisions">${DECISIONS.filter((d) => d.status !== 'open').map(card).join('')}</div>`;
+      <h3 class="sec">Decided</h3>
+      <div class="decisions">${DECISIONS.filter((d) => d.status !== 'open').map(card).join('')}</div></div>`;
   };
   el.addEventListener('click', (e) => {
     const comp = e.target.closest('[data-compose]');
