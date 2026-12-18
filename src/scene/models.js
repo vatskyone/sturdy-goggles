@@ -449,7 +449,7 @@ B.btnAction = () => sideKey(-1, 44, 6, true);
 
 B.keyFlex = () => {
   const f = M.flex();
-  const domes = [44, 32, 28, 19, 15].map((yy) => cyl(0.9, -32.5, yy, -0.4, 0.4, M.steel(), 16));
+  const domes = [44.9, 43.1, 30, 17].map((yy) => cyl(0.9, -32.5, yy, -0.4, 0.4, M.steel(), 16));
   domes.forEach((d) => d.rotation.set(0, Math.PI / 2, 0));
   return group(box(0.25, 40, -32.8, 30, -1.5, 1.5, f, 0.05), domes);
 };

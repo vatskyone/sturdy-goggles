@@ -21,8 +21,15 @@
 * **Wide + Ultrawide + Periscope** camera trio, all 50 MP (no 40 MP sensors exist in the market; 50 MP is the standard).
 * **Value-flagship positioning, $799–899.**
 * **Web visualizer in this repo** (this project).
+* **SoC: Snapdragon 8 Elite (SM8750)** over 8 Elite Gen 5 and Dimensity 9500.
+* **SKUs: 12/256 at $799 and 16/512 at $899.**
+* **Ultrasonic fingerprint** (Qualcomm 3D Sonic Gen 2).
+* **Two-stage, mappable Action key** (half-press focus/lock, full press shutter).
+* **nano-SIM tray + eSIM.**
+* **Aluminium band at launch**, titanium reserved for a future Pro variant.
 
-Open decisions with recommendations live in `src/data/phone.js` → `DECISIONS` and in the app's *Decisions* tab.
+Still open: **O7 — product name and colourways** (both to be replaced; "Kestrel" and Slate/Bone/Moss are placeholders).
+The full log lives in `src/data/phone.js` → `DECISIONS` and in the app's *Decisions* tab.
 
 ## Internal layout (Z stack, back → front)
 
@@ -61,7 +68,7 @@ All cost/mass figures are planning estimates, not supplier quotes.
 
 ## Next steps
 
-1. Close open decisions O1–O7 (Decisions tab).
+1. Choose the product name and colourways (O7).
 2. Thermal simulation of the vapour chamber for the sustained-performance target.
 3. Antenna simulation with the 4-segment frame layout.
 4. Drop-test FEA of the band + midframe; validate torsional stiffness target.

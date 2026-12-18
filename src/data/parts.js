@@ -32,7 +32,7 @@ export const PARTS = [
     notes: [
       'Band and midframe are machined from ONE billet in production (unibody); shown as two parts here so the plate can be inspected separately.',
       'Rounded sides echo the iPhone X hand-feel requested; flat-edge variant possible with no internal changes.',
-      'Titanium Grade 5 kept as an upgrade path (decision O6): +$25–35, +6 g, worse heat spreading.',
+      'Decided (D10): aluminium at launch; titanium Grade 5 reserved for a future Pro variant (+$25–35, +6 g, worse heat spreading).',
     ],
   },
   {
@@ -121,7 +121,7 @@ export const PARTS = [
   },
   {
     id: 'fingerprint', name: 'Ultrasonic fingerprint sensor', cat: 'sensors', explode: [0, 0, 23],
-    cost: 9.0, mass: 0.4, status: 'candidate',
+    cost: 9.0, mass: 0.4, status: 'selected',
     summary: 'Qualcomm 3D Sonic Gen 2 under-display sensor, 8 × 8 mm.',
     specs: [
       ['Type', 'Ultrasonic (works wet, through protectors)'],
@@ -130,7 +130,7 @@ export const PARTS = [
       ['Position', '≈ 25 mm from bottom edge (thumb-natural)'],
     ],
     suppliers: ['Qualcomm 3D Sonic Gen 2', 'Alt: Goodix optical (−$6)'],
-    notes: ['Decision O3 open: ultrasonic vs optical.'],
+    notes: ['Decided (D7): ultrasonic over optical — works wet and through protectors.'],
   },
 
   // ───────────────────────────── Thermal ─────────────────────────────
@@ -179,7 +179,7 @@ export const PARTS = [
   },
   {
     id: 'soc', name: 'Snapdragon 8 Elite (SM8750)', cat: 'compute', mount: 'boardUpper', explode: [0, 0, 4],
-    cost: 165.0, mass: 0.6, status: 'candidate', label: true,
+    cost: 165.0, mass: 0.6, status: 'selected', label: true,
     summary: '3 nm TSMC N3E SoC with integrated X80 5G modem — best perf/W/$ in late 2026.',
     specs: [
       ['Process', 'TSMC N3E (3 nm)'],
@@ -439,11 +439,11 @@ export const PARTS = [
   },
   {
     id: 'simTray', name: 'nano-SIM tray', cat: 'io', explode: [0, -26, 0],
-    cost: 0.5, mass: 0.6, status: 'open',
+    cost: 0.5, mass: 0.6, status: 'selected',
     summary: 'Single nano-SIM tray (plus eSIM).',
     specs: [['Slot', '1 × nano-SIM'], ['Seal', 'Silicone gasket']],
     suppliers: ['Amphenol'],
-    notes: ['Decision O5: keep tray or go eSIM-only.'],
+    notes: ['Decided (D9): keep the tray alongside eSIM for travellers and all markets.'],
   },
   {
     id: 'mainFlex', name: 'Main flex (board ↔ sub-board)', cat: 'io', explode: [6, 0, -8],
@@ -477,12 +477,12 @@ export const PARTS = [
   },
   {
     id: 'btnAction', name: 'Action key (mappable)', cat: 'io', explode: [-12, 0, 0],
-    cost: 0.8, mass: 0.3, status: 'open', label: true,
-    summary: 'Programmable key: camera, flashlight, silent mode, shortcuts, apps; long-press & double-press.',
+    cost: 0.8, mass: 0.3, status: 'selected', label: true,
+    summary: 'Two-stage programmable key (half-press + full press): camera, flashlight, silent mode, shortcuts, apps; long-press & double-press.',
     specs: [
       ['Position', 'Left side, above volume'],
       ['Gestures', 'Press, double-press, long-press'],
-      ['Option', 'Two-stage half-press for camera focus (decision O4)'],
+      ['Stages', 'Two-stage: half-press (focus/lock) + full press (decided D8)'],
       ['Texture', 'Knurled to find by touch'],
     ],
     suppliers: [],
@@ -492,7 +492,7 @@ export const PARTS = [
     id: 'keyFlex', name: 'Side-key flex', cat: 'io', explode: [-6, 0, 0],
     cost: 0.6, mass: 0.2, status: 'selected',
     summary: 'Flex with dome switches behind the left-side keys.',
-    specs: [['Switches', '3 × metal dome (4 with two-stage action key)']],
+    specs: [['Switches', '4 × metal dome (2 for the two-stage Action key, 1 each for Vol +/−)']],
     suppliers: [], notes: [],
   },
   {

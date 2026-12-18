@@ -22,9 +22,10 @@ export const SPEC_SHEET = [
   ['Battery', '5500 mAh silicon-carbon (21.3 Wh), single cell'],
   ['Charging', '65 W USB PD 3.1 PPS (no proprietary charger needed), 15 W Qi2 magnetic, 5 W reverse wired'],
   ['Audio', '3.5 mm headphone jack with dedicated Cirrus Logic DAC/amp, stereo speakers, 3 mics'],
-  ['Buttons', 'Power (right) · Volume +/− (left) · Mappable Action key (left, top)'],
+  ['Buttons', 'Power (right) · Volume +/− (left) · Two-stage mappable Action key (left, top)'],
   ['Connectivity', '5G sub-6 (no mmWave), Wi-Fi 7 (FastConnect 7900), Bluetooth 6.0, NFC, nano-SIM + eSIM, USB-C 3.2 Gen 1 (DisplayPort alt-mode)'],
   ['Biometrics', 'Ultrasonic under-display fingerprint (Qualcomm 3D Sonic Gen 2), 2D face unlock'],
+  ['SIM', 'nano-SIM tray + eSIM (up to 8 profiles)'],
   ['Durability', 'IP68 (1.5 m / 30 min), 7000-series aluminium band'],
   ['Software', 'Android 17 based, minimal skin, 6 OS updates / 7 years security'],
 ];
@@ -62,31 +63,31 @@ export const DECISIONS = [
     detail: 'Parametric/procedural models driven by src/data so geometry, BOM and notes stay in sync.',
   },
   {
-    id: 'O1', status: 'open', title: 'SoC: Snapdragon 8 Elite vs 8 Elite Gen 5 vs Dimensity 9500',
-    detail: 'Recommendation: 8 Elite (SM8750). By late 2026 it is ~$40–60 cheaper than Gen 5 with ~85% of the performance and excellent sustained efficiency. Gen 5 only if we move to the $999 tier.',
+    id: 'D5', status: 'decided', title: 'SoC: Snapdragon 8 Elite (SM8750)',
+    detail: 'Chosen over 8 Elite Gen 5 (+$45) and Dimensity 9500. One generation old at launch, ~85% of Gen 5 performance, best sustained perf/W per dollar; keeps the $799 entry price viable.',
   },
   {
-    id: 'O2', status: 'open', title: 'Base memory: 12/256 vs 16/256',
-    detail: '16 GB base adds ~$12 BOM. Recommendation: 12/256 base, 16/512 upper SKU; rely on the memory-efficiency work (see LPDDR5X notes) to make 12 GB feel like more.',
+    id: 'D6', status: 'decided', title: 'SKUs: 12 GB / 256 GB ($799) and 16 GB / 512 GB ($899)',
+    detail: '12 GB base relies on the memory-efficiency plan (zero-copy media pipeline, zram/zstd, smart app lifecycle).',
   },
   {
-    id: 'O3', status: 'open', title: 'Fingerprint: ultrasonic vs optical',
-    detail: 'Ultrasonic (+~$6) works with wet fingers and through screen protectors; optical is cheaper but needs panel brightness flash and is slower.',
+    id: 'D7', status: 'decided', title: 'Fingerprint: ultrasonic (Qualcomm 3D Sonic Gen 2)',
+    detail: 'Works with wet fingers and screen protectors, faster and more secure than optical; +~$6 accepted.',
   },
   {
-    id: 'O4', status: 'open', title: 'Action key: single-stage vs two-stage (half-press)',
-    detail: 'Two-stage enables a real half-press camera shutter (focus/lock) in addition to mappable actions. +~$0.80 BOM, slight extra side-key flex complexity.',
+    id: 'D8', status: 'decided', title: 'Action key: two-stage (half-press), fully mappable',
+    detail: 'Half-press = focus/exposure lock in camera, full press = shutter; press / double-press / long-press mappable everywhere else. Side-key flex carries 4 dome switches.',
   },
   {
-    id: 'O5', status: 'open', title: 'SIM: nano-SIM tray + eSIM vs eSIM-only',
-    detail: 'Dropping the tray frees ~1.6 cm³ (≈ +150 mAh) and an ingress point, but hurts travellers and some markets.',
+    id: 'D9', status: 'decided', title: 'SIM: nano-SIM tray + eSIM',
+    detail: 'Best for travellers and all markets; the ~1.6 cm³ it costs is accepted.',
   },
   {
-    id: 'O6', status: 'open', title: 'Frame material upgrade path',
-    detail: 'Grade 5 titanium band adds ~$25–35 and machining time; 7000-series aluminium is lighter and dissipates heat better. Keep Ti as a possible "Pro" variant.',
+    id: 'D10', status: 'decided', title: 'Frame: 7000-series aluminium at launch, titanium as future Pro variant',
+    detail: 'Aluminium is lighter, spreads heat better and is cheaper. Grade 5 Ti (+$25–35, +6 g) reserved for a later Pro model.',
   },
   {
     id: 'O7', status: 'open', title: 'Product name, colours & finishes',
-    detail: '"Kestrel" is a placeholder codename. Proposed finishes: Slate, Bone, Moss (anodised band + matching frosted glass).',
+    detail: 'Change both (decided 2026-12-18): new product name and new colourways to be provided. "Kestrel" and Slate/Bone/Moss remain placeholders until then.',
   },
 ];
