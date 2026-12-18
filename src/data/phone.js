@@ -3,32 +3,34 @@
 
 export const PHONE = {
   codename: 'Talo', // product name (D15); formal trademark clearance pending
-  tagline: 'Compact 6.1" value flagship: full-power SoC, triple 50 MP, 3.5 mm jack, all-day+ battery.',
-  version: 'Concept rev A — 2026-12-18',
+  tagline: 'AI-engineered 6.1" flagship running tOS: full-power SoC, triple 50 MP, 3.5 mm jack, open-source security chip, all-day+ battery.',
+  version: 'Concept rev B — 2026-12-18',
   targetPrice: '$799 (12/256) · $899 (16/512)',
   body: { width: 71.0, height: 148.6, thickness: 10.3, bump: 0, cornerRadius: 11 },
 };
 
 export const SPEC_SHEET = [
   ['Form factor', '148.6 × 71.0 × 10.3 mm, completely flat back (no camera bump — lies flat, no wobble), rounded aluminium side band'],
-  ['Mass (target)', '< 200 g (current estimate shown in BOM)'],
+  ['Mass (target)', '< 200 g (current estimate ≈ 197 g; structural parts computed from the 3D geometry)'],
   ['Display', '6.1" LTPO AMOLED, 2640 × 1216 (476 ppi), 1–120 Hz, 2000 nits HBM / 3000 nits peak, 2160 Hz PWM + DC-like dimming'],
-  ['Cover glass', 'Corning Gorilla Glass Victus 2 (front)'],
-  ['Back', 'Nano-textured anodised aluminium, colour-matched to the band; full-width flush camera panel and a frosted glass Qi2/NFC panel, both 3.5 mm from the edges'],
+  ['Cover glass', 'Corning Gorilla Glass Victus 2 (front), 0.55 mm, flat'],
+  ['Back', 'Nano-textured anodised aluminium, colour-matched to the band; full-width flush glossy camera panel (cameras top-left seen from the back) and a frosted glass Qi2/NFC panel, both 3.5 mm from the edges'],
   ['SoC', 'Qualcomm Snapdragon 8 Elite (SM8750, TSMC N3E) — 2× Oryon @ 4.32 GHz + 6× Oryon @ 3.53 GHz, Adreno 830, Hexagon NPU, integrated X80 5G modem'],
   ['Memory', '12 GB or 16 GB LPDDR5X-10667, package-on-package on the SoC (one unified pool for CPU/GPU/NPU/ISP)'],
   ['Storage', '256 GB or 512 GB UFS 4.1 (up to ~4.2 GB/s sequential read)'],
   ['Rear cameras', '50 MP main 1/1.3" f/1.7 sensor-shift OIS · 50 MP ultrawide 14 mm f/2.0 AF · 50 MP 3.5× periscope 85 mm f/2.6 OIS'],
   ['Front camera', '32 MP f/2.2 fixed focus, 4K60'],
+  ['Intelligence', 'On-device models on the Hexagon NPU (no add-on AI chip, D21); tOS assistant that acts across apps and asks before each step; personal memory kept on the phone; opt-in encrypted cloud for larger models'],
+  ['Security', 'OpenTitan open-source hardware root of trust (Nuvoton silicon), verified boot, tOS Shield (on-device scam call/message and link protection, app-behaviour watch), hybrid post-quantum encryption (ML-KEM) for backups and sync'],
   ['Battery', '6000 mAh silicon-carbon (23.3 Wh), single cell'],
   ['Charging', '65 W USB PD 3.1 PPS (no proprietary charger needed), 15 W Qi2 magnetic, 5 W reverse wired'],
-  ['Audio', '3.5 mm headphone jack with dedicated Cirrus Logic DAC/amp, balanced stereo speakers (top + bottom, plus earpiece tweeter), Dolby Atmos, 3 mics'],
-  ['Buttons', 'Power (right) · Volume +/− (left) · Two-stage mappable Action key (left, top)'],
+  ['Audio', '3.5 mm headphone jack with a Cirrus Logic CS43131 DAC/amp (130 dB, 2 Vrms), balanced stereo speakers (top + bottom, plus earpiece tweeter), Dolby Atmos, 3 mics'],
+  ['Buttons', 'Power (right, below the SIM tray) · Volume +/− (left) · Two-stage mappable Action key (left, top) — all stadium-shaped anodised aluminium keys'],
   ['Connectivity', '5G sub-6 (no mmWave), Wi-Fi 7 (FastConnect 7900), Bluetooth 6.0, NFC, nano-SIM (right edge) + eSIM, USB-C 3.2 Gen 1 (DisplayPort alt-mode)'],
   ['Biometrics', 'Ultrasonic under-display fingerprint (Qualcomm 3D Sonic Gen 2), 2D face unlock'],
-  ['SIM', 'nano-SIM tray on the right edge + eSIM (up to 8 profiles)'],
+  ['SIM', 'nano-SIM tray with a stadium cap on the right edge + eSIM (up to 8 profiles)'],
   ['Durability', 'IP68 (1.5 m / 30 min), 7000-series aluminium band'],
-  ['Software', 'Android 17 based, minimal skin, 6 OS updates / 7 years security'],
+  ['Software', 'tOS — built on AOSP (Android 17) with an AI system layer; runs Android apps; 6 OS upgrades / 7 years of security updates'],
 ];
 
 export const CATEGORIES = {
@@ -43,6 +45,7 @@ export const CATEGORIES = {
   connectivity: { label: 'Connectivity & RF',     color: '#8fa2ff' },
   sensors:      { label: 'Sensors & biometrics',  color: '#e6d36a' },
   thermal:      { label: 'Thermal',               color: '#ff9b6a' },
+  security:     { label: 'Security',              color: '#ef4f6b' },
 };
 
 // Decision log. status: 'decided' | 'open'. Edit freely as the project moves on.
@@ -77,7 +80,7 @@ export const DECISIONS = [
   },
   {
     id: 'D8', status: 'decided', title: 'Action key: two-stage (half-press), fully mappable',
-    detail: 'Half-press = focus/exposure lock in camera, full press = shutter; press / double-press / long-press mappable everywhere else. Side-key flex carries 4 dome switches.',
+    detail: 'Half-press = focus/exposure lock in camera, full press = shutter; press / double-press / long-press mappable everywhere else. Side-key flexes carry 5 dome switches (2 for the Action key).',
   },
   {
     id: 'D9', status: 'decided', title: 'SIM: nano-SIM tray + eSIM',
@@ -117,6 +120,26 @@ export const DECISIONS = [
   },
   {
     id: 'D12', status: 'decided', title: 'Back: nano-textured aluminium with a frosted glass Qi2 panel',
-    detail: 'Chosen over an all-glass back and over an aluminium/polymer sandwich. Real metal touch and fingerprint-resistant. Layout: a full-width flush camera panel at the top and a rounded-rectangle frosted glass panel running down to the bottom (Qi2 + NFC pass through it), both 3.5 mm from the edges with corners concentric to the body. No antenna lines on the back. Replaced the first Ø47 mm round window.',
+    detail: 'Chosen over an all-glass back and over an aluminium/polymer sandwich. Real metal touch and fingerprint-resistant. Layout: a full-width flush camera panel at the top and a rounded-rectangle frosted glass panel running down to the bottom (Qi2 + NFC pass through it), both 3.5 mm from the edges with corners concentric to the body (R7.5 inside the R11 body corners, kept after a side-by-side comparison with R11). No antenna lines on the back. Replaced the first Ø47 mm round window.',
+  },
+  {
+    id: 'D19', status: 'decided', title: 'Hi-Fi DAC: Cirrus Logic CS43131 locked',
+    detail: 'DAC and headphone amplifier in one package: 130 dB dynamic range, −115 dB THD+N, 2 Vrms into 600 Ω, PCM up to 32-bit/384 kHz and native DSD, with headphone impedance sensing. ESS ES9219 stays as a second source (needs its own board layout). ≈ $2.4.',
+  },
+  {
+    id: 'D20', status: 'decided', title: 'Cameras moved to the iPhone-style corner',
+    detail: 'The camera cluster moved to the right side seen from the screen, i.e. the top-left corner seen from the back, like most phones. Everything around it was mirrored: logic boards, vapour chamber, flexes, top speaker (now top-left seen from the screen) and the jack (14 mm left of centre). The SIM tray moved to 31 mm above the middle, between the two logic boards, and the power key to 16 mm, just below it.',
+  },
+  {
+    id: 'D21', status: 'decided', title: 'No add-on AI chip: OpenTitan security chip instead',
+    detail: 'Compared a discrete accelerator of the Hailo-10H class (40 TOPS INT4 / 20 TOPS INT8, ≈ 2.5 W, ≈ 10 tokens/s on a 7B model; ≈ +$50 and +1.5 g with its own memory). The Hexagon NPU in the 8 Elite already runs on-device models at lower power, and a second accelerator would need its own memory, power rail and cooling path. The budget goes instead to an OpenTitan discrete root of trust (open-source silicon, Nuvoton production part, ≈ $2) as the hardware anchor for tOS security. 12 GB base memory kept.',
+  },
+  {
+    id: 'D22', status: 'decided', title: 'Software: tOS, built on AOSP with an AI system layer',
+    detail: 'tOS ("t" for Talo; a lower-case t avoids reading as "terms of service"). Built on AOSP (Android 17), so Android apps run. The AI layer is part of the system: an on-device assistant that can act across apps and asks before each step, personal memory stored on the phone, tOS Shield (scam call and message screening, link and QR guard, app-behaviour watch) and an opt-in encrypted cloud for larger models. 6 OS upgrades and 7 years of security updates. Name still needs a trademark check, like Talo.',
+  },
+  {
+    id: 'D23', status: 'decided', title: 'Mechanical architecture: cut-outs, screws, brackets, seals, thermal interface',
+    detail: 'The 3D model now follows a buildable assembly. Swept aluminium band with a machined mid-frame flange and back ledge, and real stadium cut-outs for the keys, SIM tray and USB-C (keys, SIM cap and USB-C shell are pill-shaped); magnesium mid-frame screwed to the band at 8 tabs; board stack screwed to 6 mid-frame bosses; steel camera, USB-C and connector brackets; adhesive rings for the display, back and both glass panels; thermal paste, gel pads and graphite on every hot package. 21 M1.2 screws, one driver. Structural masses are now computed from the geometry (npm run mass): ≈ 197 g in total, with the cover glass at 0.55 mm.',
   },
 ];

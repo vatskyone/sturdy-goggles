@@ -1,7 +1,9 @@
 // Small procedural-geometry toolkit. Units: millimetres. Phone axes:
-//   X = width (−35.5 … +35.5), Y = height (−74.3 … +74.3), Z = thickness (back −4.3 … front +4.3)
+//   X = width (−35.5 … +35.5), Y = height (−74.3 … +74.3), Z = thickness (back −6.0 … front +4.3)
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Brush, Evaluator, ADDITION, SUBTRACTION, INTERSECTION } from 'three-bvh-csg';
 
 // ── Paths ────────────────────────────────────────────────────────────────
 export function roundedRectPath(path, w, h, r, cx = 0, cy = 0) {
@@ -30,6 +32,23 @@ export function polyShape(points) {
   return s;
 }
 
+export function polyHole(points) {
+  const p = new THREE.Path();
+  points.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
+  p.closePath();
+  return p;
+}
+
+/** Stadium (pill): a rounded rectangle whose short ends are full half-circles. */
+export const stadiumShape = (w, h, cx = 0, cy = 0) => rrShape(w, h, Math.min(w, h) / 2, cx, cy);
+export const stadiumHole = (w, h, cx = 0, cy = 0) => rrHole(w, h, Math.min(w, h) / 2, cx, cy);
+/** Flat ring between two concentric rounded rectangles. */
+export function rrRing(w, h, r, wi, hi, ri, cx = 0, cy = 0) {
+  const s = rrShape(w, h, r, cx, cy);
+  s.holes.push(rrHole(wi, hi, ri, cx, cy));
+  return s;
+}
+
 // ── Meshes ───────────────────────────────────────────────────────────────
 /** Extrude a 2D shape between z0 and z1. */
 export function extrude(shape, z0, z1, mat, opts = {}) {
@@ -46,6 +65,137 @@ export function extrude(shape, z0, z1, mat, opts = {}) {
   const m = new THREE.Mesh(geo, mat);
   m.position.z = z0 + bevel;
   return m;
+}
+
+// Shape-plane → world mapping for prisms (pure rotations, so faces keep pointing outwards).
+const AXIS_X = new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1); // shape (u, v) = (y, z), depth → +x
+const AXIS_Y = new THREE.Matrix4().makeRotationX(Math.PI / 2);                          // shape (u, v) = (x, z), depth → −y
+
+/**
+ * Extrude a 2D shape along an axis between a0 and a1, with an exact footprint (the optional bevel rounds the
+ * edges inwards). The shape is drawn in (y, z) for axis 'x', in (x, z) for 'y' and in (x, y) for 'z'.
+ */
+export function prismGeo(shape, axis, a0, a1, { bevel = 0, bevelSegments = 3, curveSegments = 24 } = {}) {
+  const depth = Math.max(0.01, a1 - a0);
+  bevel = Math.min(bevel, depth / 2 - 0.005);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: Math.max(0.01, depth - 2 * Math.max(0, bevel)), bevelEnabled: bevel > 0, bevelThickness: bevel,
+    bevelSize: bevel, bevelOffset: -bevel, bevelSegments, curveSegments,
+  });
+  if (bevel > 0) geo.translate(0, 0, bevel);
+  if (axis === 'x') { geo.applyMatrix4(AXIS_X); geo.translate(a0, 0, 0); }
+  else if (axis === 'y') { geo.applyMatrix4(AXIS_Y); geo.translate(0, a1, 0); }
+  else geo.translate(0, 0, a0);
+  return geo;
+}
+export const prism = (shape, axis, a0, a1, mat, opts) => new THREE.Mesh(prismGeo(shape, axis, a0, a1, opts), mat);
+
+/**
+ * Sweep a closed cross-section around a rounded-rectangle outline (w × h, corner radius r, centred on 0, 0):
+ * used for the side band. profile = [[d, z, smooth], …], d = distance inwards from the outline. Offsets of a
+ * rounded rectangle stay concentric (radius r − d), so ledges and walls follow the outer corners exactly.
+ * Vertices flagged smooth share normals (curved edges); the rest are creases. Returns a closed, non-indexed
+ * geometry with outward-facing triangles and UVs in millimetres.
+ */
+export function sweepGeo(profile, w, h, r, arcSegs = 24) {
+  const path = [];
+  const cs = [[w / 2 - r, h / 2 - r], [-w / 2 + r, h / 2 - r], [-w / 2 + r, -h / 2 + r], [w / 2 - r, -h / 2 + r]];
+  let s = 0, px, py;
+  cs.forEach(([cx, cy], q) => {
+    for (let k = 0; k <= arcSegs; k++) {
+      const a = (q + k / arcSegs) * Math.PI / 2, nx = Math.cos(a), ny = Math.sin(a);
+      const x = cx + nx * r, y = cy + ny * r;
+      if (path.length) s += Math.hypot(x - px, y - py);
+      path.push([x, y, nx, ny, s]); px = x; py = y;
+    }
+  });
+  const total = s + Math.hypot(path[0][0] - px, path[0][1] - py);
+  const n = profile.length, N = path.length;
+  let area = 0;
+  for (let j = 0; j < n; j++) { const [d0, z0] = profile[j], [d1, z1] = profile[(j + 1) % n]; area += d0 * z1 - d1 * z0; }
+  const sg = area > 0 ? 1 : -1;
+  const segN = profile.map(([d0, z0], j) => {
+    const [d1, z1] = profile[(j + 1) % n], l = Math.hypot(d1 - d0, z1 - z0);
+    return [(sg * (z1 - z0)) / l, (-sg * (d1 - d0)) / l];
+  });
+  const avgN = profile.map((_, j) => {
+    const a = segN[(j - 1 + n) % n], b = segN[j], x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y) || 1;
+    return [x / l, y / l];
+  });
+  const vAt = [0];
+  for (let j = 0; j < n; j++) { const [d0, z0] = profile[j], [d1, z1] = profile[(j + 1) % n]; vAt.push(vAt[j] + Math.hypot(d1 - d0, z1 - z0)); }
+  // positions computed once so shared vertices are bit-identical (watertight for CSG)
+  const grid = path.map(([x, y, nx, ny]) => profile.map(([d, z]) => [x - nx * d, y - ny * d, z]));
+  const pos = [], nor = [], uv = [];
+  const put = (p, nrm, u, v) => { pos.push(...p); nor.push(...nrm); uv.push(u, v); };
+  for (let j = 0; j < n; j++) {
+    const j1 = (j + 1) % n;
+    const nA = profile[j][2] ? avgN[j] : segN[j], nB = profile[j1][2] ? avgN[j1] : segN[j];
+    for (let i = 0; i < N; i++) {
+      const i1 = (i + 1) % N, [, , ax, ay, sa] = path[i], [, , bx, by] = path[i1], sb = i1 ? path[i1][4] : total;
+      const n00 = [-ax * nA[0], -ay * nA[0], nA[1]], n10 = [-bx * nA[0], -by * nA[0], nA[1]];
+      const n11 = [-bx * nB[0], -by * nB[0], nB[1]], n01 = [-ax * nB[0], -ay * nB[0], nB[1]];
+      put(grid[i][j], n00, sa, vAt[j]); put(grid[i1][j], n10, sb, vAt[j]); put(grid[i1][j1], n11, sb, vAt[j + 1]);
+      put(grid[i][j], n00, sa, vAt[j]); put(grid[i1][j1], n11, sb, vAt[j + 1]); put(grid[i][j1], n01, sa, vAt[j + 1]);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  if (geoVolume(geo) < 0) flipWinding(geo);
+  return geo;
+}
+
+function flipWinding(geo) {
+  for (const name of ['position', 'normal', 'uv']) {
+    const a = geo.attributes[name], k = a.itemSize, arr = a.array;
+    for (let t = 0; t < a.count; t += 3)
+      for (let c = 0; c < k; c++) { const i1 = (t + 1) * k + c, i2 = (t + 2) * k + c, tmp = arr[i1]; arr[i1] = arr[i2]; arr[i2] = tmp; }
+    a.needsUpdate = true;
+  }
+}
+
+/** Signed volume (mm³) of a closed mesh geometry: positive when its faces point outwards. */
+export function geoVolume(geo) {
+  const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position.array;
+  let v = 0;
+  for (let i = 0; i < p.length; i += 9)
+    v += p[i] * (p[i + 4] * p[i + 8] - p[i + 5] * p[i + 7]) - p[i + 1] * (p[i + 3] * p[i + 8] - p[i + 5] * p[i + 6]) + p[i + 2] * (p[i + 3] * p[i + 7] - p[i + 4] * p[i + 6]);
+  return v / 6;
+}
+
+// ── Constructive solid geometry (three-bvh-csg) ─────────────────────────
+const csgEval = new Evaluator();
+csgEval.attributes = ['position', 'normal', 'uv'];
+csgEval.useGroups = false;
+
+function brushGeo(geo) {
+  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+  if (!g.attributes.normal) g.computeVertexNormals();
+  if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+  g.clearGroups();
+  return g;
+}
+
+/** Bake a mesh's own transform into a copy of its geometry (for use as a CSG operand). */
+export const baked = (mesh) => { mesh.updateMatrix(); return mesh.geometry.clone().applyMatrix4(mesh.matrix); };
+
+/**
+ * Boolean operations on geometries (transforms already baked in). ops = [['sub' | 'add' | 'and', geo | geo[]], …];
+ * the geometries of one step are merged, so a whole list of cutters costs a single subtraction.
+ */
+export function csg(base, ops) {
+  let res = new Brush(brushGeo(base));
+  res.updateMatrixWorld();
+  for (const [op, input] of ops) {
+    const list = (Array.isArray(input) ? input : [input]).map(brushGeo);
+    const b = new Brush(list.length > 1 ? mergeGeometries(list) : list[0]);
+    b.updateMatrixWorld();
+    res = csgEval.evaluate(res, b, op === 'sub' ? SUBTRACTION : op === 'add' ? ADDITION : INTERSECTION);
+  }
+  return res.geometry;
 }
 
 /** Rounded-rectangle slab centred at (cx, cy) spanning z0…z1. */
@@ -100,7 +250,7 @@ export function decal(w, h, x, y, z, mat, back = false) {
 /** Group helper. */
 export function group(...children) {
   const g = new THREE.Group();
-  children.flat().forEach((c) => c && g.add(c));
+  children.flat(Infinity).forEach((c) => c && g.add(c));
   return g;
 }
 

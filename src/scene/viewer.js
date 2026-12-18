@@ -1,12 +1,12 @@
 // Three.js viewer: scene setup, part instancing, explode, selection, x-ray, section and labels.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { PARTS, explodeVector } from '../data/parts.js';
 import { CATEGORIES } from '../data/phone.js';
 import { buildPart } from './models.js';
 import { setFinish, getFinish } from './materials.js';
+import { studioEnvironment, ContactShadow } from './studio.js';
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -41,8 +41,8 @@ export class Viewer extends EventTarget {
   #initRenderer() {
     const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.05;
+    r.toneMapping = THREE.NeutralToneMapping; // keeps the anodised colours true, unlike ACES
+    r.toneMappingExposure = 1.1;
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.localClippingEnabled = true;
     r.shadowMap.enabled = false; // no ground receiver; self-shadowing only produced acne on the screen
@@ -69,22 +69,22 @@ export class Viewer extends EventTarget {
 
   #initScene() {
     const s = new THREE.Scene();
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    // studio lighting: softbox environment for reflections, a key and a cool rim light for shape
+    s.environment = studioEnvironment(this.renderer);
     this.scene = s;
 
-    const key = new THREE.DirectionalLight('#ffffff', 1.6);
+    const key = new THREE.DirectionalLight('#fff8f0', 1.25);
     key.position.set(120, 160, 220);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
-    Object.assign(key.shadow.camera, { left: -200, right: 200, top: 200, bottom: -200, near: 10, far: 800 });
-    key.shadow.bias = -0.0005;
-    key.shadow.normalBias = 0.4;
     s.add(key);
-    const rim = new THREE.DirectionalLight('#9cc4ff', 0.7);
+    const rim = new THREE.DirectionalLight('#a9c8ff', 0.6);
     rim.position.set(-200, -80, -160);
     s.add(rim);
-    s.add(new THREE.AmbientLight('#ffffff', 0.15));
+    s.add(new THREE.AmbientLight('#ffffff', 0.08));
+
+    // soft contact shadow on an invisible floor
+    this.shadow = new ContactShadow(this.renderer);
+    s.add(this.shadow.group);
+    this.shadowDirty = true;
 
     // phone root: rotate so the phone stands upright facing the camera
     this.root = new THREE.Group();
@@ -125,6 +125,14 @@ export class Viewer extends EventTarget {
         }
       });
       const ev = explodeVector(def.id);
+      // sub-groups that follow another part in the exploded view (screws with the part they hold, etc.)
+      const subs = [];
+      root.traverse((o) => {
+        const e = o.userData.explode;
+        if (!e || o === root) return;
+        const v = new THREE.Vector3(...explodeVector(e.with)).add(new THREE.Vector3(...e.add)).sub(new THREE.Vector3(...ev));
+        subs.push({ obj: o, base: o.position.clone(), v });
+      });
       const box = new THREE.Box3().setFromObject(root);
       const center = box.getCenter(new THREE.Vector3());
 
@@ -142,7 +150,7 @@ export class Viewer extends EventTarget {
       }
 
       this.root.add(root);
-      this.parts.set(def.id, { def, root, meshes, explode: new THREE.Vector3(...ev), center, size: box.getSize(new THREE.Vector3()), label });
+      this.parts.set(def.id, { def, root, meshes, subs, explode: new THREE.Vector3(...ev), center, size: box.getSize(new THREE.Vector3()), label });
     }
     this.#applyExplode();
   }
@@ -208,7 +216,11 @@ export class Viewer extends EventTarget {
   // ── state application ─────────────────────────────────────────────────
   #applyExplode() {
     const t = ease(this.explode) * this.explodeScale;
-    for (const p of this.parts.values()) p.root.position.copy(p.explode).multiplyScalar(t);
+    for (const p of this.parts.values()) {
+      p.root.position.copy(p.explode).multiplyScalar(t);
+      for (const s of p.subs) s.obj.position.copy(s.base).addScaledVector(s.v, t);
+    }
+    this.shadowDirty = true;
     const labelsOn = this.explode > 0.15;
     if (labelsOn !== this._labelsOn) { this._labelsOn = labelsOn; this.#applyLook(); }
   }
@@ -283,12 +295,13 @@ export class Viewer extends EventTarget {
   setXray(on) { this.xray = on; this.#applyLook(); }
   setInside(on) { this.inside = on; this.#applyLook(); this.dispatchEvent(new CustomEvent('inside', { detail: on })); }
   setLabels(on) { this.labels = on; this.#applyLook(); }
-  setCategoryVisible(cat, vis) { vis ? this.hiddenCats.delete(cat) : this.hiddenCats.add(cat); this.#applyLook(); }
-  setPartVisible(id, vis) { vis ? this.hiddenParts.delete(id) : this.hiddenParts.add(id); this.#applyLook(); }
+  setCategoryVisible(cat, vis) { vis ? this.hiddenCats.delete(cat) : this.hiddenCats.add(cat); this.shadowDirty = true; this.#applyLook(); }
+  setPartVisible(id, vis) { vis ? this.hiddenParts.delete(id) : this.hiddenParts.add(id); this.shadowDirty = true; this.#applyLook(); }
   isPartVisible(id) { return this.#visible(id); }
 
   isolate(ids) {
     this.isolated = ids && ids.length ? new Set(ids) : null;
+    this.shadowDirty = true;
     this.#applyLook();
     this.dispatchEvent(new CustomEvent('isolate', { detail: this.isolated }));
   }
@@ -308,6 +321,7 @@ export class Viewer extends EventTarget {
     if (axis === 'x') { h.rotation.y = Math.PI / 2; h.scale.set(60, 200, 1); h.position.x = offset; }
     if (axis === 'y') { h.rotation.x = Math.PI / 2; h.scale.set(110, 60, 1); h.position.y = offset; }
     if (axis === 'z') { h.scale.set(110, 200, 1); h.position.z = offset; }
+    this.shadowDirty = true;
     this.#applyLook();
   }
 
@@ -320,6 +334,7 @@ export class Viewer extends EventTarget {
         const tag = mesh.material.userData.finish;
         if (tag === 'band') mesh.material.color.set(f.band);
         if (tag === 'glass') mesh.material.color.set(f.glass);
+        if (tag === 'fill') mesh.material.color.set(f.fill);
       }
   }
 
@@ -419,6 +434,7 @@ export class Viewer extends EventTarget {
     cam.aspect = w / h;
     cam.near = 8;
     cam.updateProjectionMatrix();
+    this.#updateShadow();
     r.render(this.scene, cam);
     const url = crop == null ? r.domElement.toDataURL('image/png') : cropToContent(r.domElement, crop);
     // restore
@@ -431,7 +447,33 @@ export class Viewer extends EventTarget {
     if (finish) this.setFinish(prev.finish);
     this.#applyExplode();
     this.#applyLook();
+    this.shadowDirty = true;
     return url;
+  }
+
+  /** Re-render the contact shadow for the visible parts (clipped like them in section view). */
+  #updateShadow() {
+    const box = new THREE.Box3();
+    for (const p of this.parts.values()) if (p.root.visible) box.expandByObject(p.root);
+    this.shadow.update(this.scene, box, { hide: [this.clipHelper], clippingPlanes: this.section.enabled ? [this.clipPlane] : null });
+    this.shadowDirty = false;
+  }
+
+  /** Hide any label that would overlap one already shown (the selected part's first, then in parts-list order). */
+  #declutterLabels() {
+    const shown = [...this.parts.values()].filter((p) => p.label?.visible);
+    if (!shown.length) return;
+    shown.sort((a, b) => (b.def.id === this.selected) - (a.def.id === this.selected));
+    const placed = [];
+    for (const { label } of shown) {
+      const el = label.element;
+      el.style.visibility = '';
+      const r = el.getBoundingClientRect();
+      if (!r.width) continue;
+      const hit = placed.some((q) => r.left < q.right + 4 && r.right > q.left - 4 && r.top < q.bottom + 2 && r.bottom > q.top - 2);
+      if (hit) el.style.visibility = 'hidden';
+      else placed.push(r);
+    }
   }
 
   screenshot() {
@@ -462,8 +504,10 @@ export class Viewer extends EventTarget {
       // keep depth precision high: near plane follows the viewing distance
       const near = THREE.MathUtils.clamp(this.camera.position.distanceTo(this.controls.target) * 0.06, 2, 30);
       if (Math.abs(near - this.camera.near) > 0.5) { this.camera.near = near; this.camera.updateProjectionMatrix(); }
+      if (this.shadowDirty) this.#updateShadow();
       this.renderer.render(this.scene, this.camera);
       this.labelRenderer.render(this.scene, this.camera);
+      if (now - (this._declutterAt || 0) > 120) { this._declutterAt = now; this.#declutterLabels(); }
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
