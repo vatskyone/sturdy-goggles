@@ -270,13 +270,19 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wr
 
 /* Opening animation: a tall section with a pinned stage */
 .opening { height: 420vh; background: #fff; }
-.opening-stage { position: sticky; top: 0; height: calc(100vh - var(--nav-h)); overflow: hidden; display: grid; place-items: center; background: radial-gradient(70% 60% at 50% 55%, #fff 0%, #f3f3f6 60%, #e9e9ee 100%); }
-.opening canvas { width: min(128vw, 190vh); max-width: none; aspect-ratio: 1300 / 768; height: auto; margin-top: 9vh; }
+.opening-stage { position: sticky; top: 0; height: calc(100vh - var(--nav-h)); overflow: hidden; --cap: calc(7vh + 130px); background: radial-gradient(70% 60% at 50% 55%, #fff 0%, #f3f3f6 60%, #e9e9ee 100%); }
+/* The phone sits a little left of the frame's centre and fills 56 % of its width, so phones can crop the empty sides. */
+.opening canvas {
+  position: absolute; left: 50%; top: calc(50% + var(--cap) / 2); transform: translate(-47.7%, -50%);
+  width: min(160vw, (100vh - var(--nav-h) - var(--cap)) * 1.693); max-width: none; height: auto; aspect-ratio: 1300 / 768;
+  -webkit-mask: linear-gradient(#000 95%, transparent), linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); -webkit-mask-composite: source-in;
+  mask: linear-gradient(#000 95%, transparent), linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-composite: intersect;
+}
 .captions { position: absolute; inset: 7vh 24px auto; display: grid; justify-items: center; }
-.caption { grid-area: 1 / 1; text-align: center; max-width: 640px; opacity: 0; transform: translateY(14px); transition: opacity 0.45s ease, transform 0.45s ease; }
+.caption { grid-area: 1 / 1; text-align: center; max-width: 860px; opacity: 0; transform: translateY(14px); transition: opacity 0.45s ease, transform 0.45s ease; }
 .caption.on { opacity: 1; transform: none; }
-.caption h2 { font: 600 clamp(30px, 4.4vw, 56px)/1.06 var(--font-display); letter-spacing: -0.04em; margin: 0; }
-.caption p { font-size: clamp(16px, 1.6vw, 20px); line-height: 1.4; color: var(--muted); margin: 10px 0 0; }
+.caption h2 { text-wrap: balance; font: 600 clamp(30px, 4.4vw, 56px)/1.06 var(--font-display); letter-spacing: -0.04em; margin: 0; }
+.caption p { font-size: clamp(16px, 1.6vw, 20px); line-height: 1.4; color: var(--muted); margin: 10px auto 0; max-width: 640px; text-wrap: balance; }
 .opening.calm { height: auto; }
 .opening.calm .caption { transition: none; }
 
@@ -372,7 +378,6 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wr
   .band { padding: 76px 22px; }
   .hero .hero-lede, .band .lede { font-size: 17px; }
   .opening { height: 340vh; }
-  .opening canvas { width: 175vw; }
   .spot span { display: none; }
   .spot::before { display: none; }
 }
