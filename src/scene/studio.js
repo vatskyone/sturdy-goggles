@@ -11,8 +11,8 @@ export const STUDIO = {
     // [width, height, intensity, [x, y, z]]: emissive softboxes, all aimed at the phone
     [44, 26, 5, [0, 34, 12]],       // overhead key softbox
     [7, 50, 7, [-38, 2, 10]],       // left strip: long highlight down the band (kept out of the screen's reflection)
-    [34, 21, 3.4, [29, -2, -28]],   // back-right softbox: gradient across the back in the hero view
-    [44, 20, 3, [0, 16, -40]],      // back rim
+    [34, 21, 2.6, [29, -2, -28]],   // back-right softbox: gradient across the back in the hero view
+    [44, 20, 2, [0, 16, -40]],      // back rim
     [7, 50, 4, [36, 0, 14]],        // right strip
     [30, 14, 1.2, [-16, -12, 36]],  // low front fill: soft gradient across the glass
   ],

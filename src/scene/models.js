@@ -519,11 +519,11 @@ B.battery = () => {
   const pcm = box(36, 1.8, 0, top - 1.2, z0 + 1.4, z0 + 2.0, M.pcbDark(), 0.08);
   const pcmParts = smd(61, 16, (x, y) => Math.abs(x) < 17.6 && Math.abs(y - (top - 1.2)) < 0.8, z0 + 2.0, [], { maxH: 0.5, bounds: [-18, 18, top - 2.2, top - 0.2] });
   const tab = flexYZ(20, 6, [[top - 1.6, z0 + 1.3], [top + 0.75, z0 + 1.3], [top + 0.75, -3.97], [24.2, -3.97]], { t: 0.13, r: 0.25 }); // to the board's bottom-side connector
-  // stretch-release adhesive strips under the cell, with blue pull tabs at the bottom
+  // stretch-release adhesive strips between cell and mid-frame, with blue pull tabs at the bottom
   const blue = M.pullTab(), tape = M.tape();
   const strips = [-14, 14].flatMap((x) => [
-    box(9, h - 8, x, cy - 1.5, -4.78, -4.72, tape, 0.02),
-    box(9, 1.3, x, cy - h / 2 - 0.6, z0 - 0.05, z0 + 0.05, blue, 0.02),
+    box(9, h - 8, x * 1.35, cy - 1.5, z1 - 0.02, z1 + 0.05, tape, 0.02),
+    box(9, 1.3, x * 1.35, cy - h / 2 - 0.6, z0 - 0.05, z0 + 0.05, blue, 0.02),
   ]);
   return group(pouch, terrace, label, layers, tabs, pcm, pcmParts, tab, strips);
 };

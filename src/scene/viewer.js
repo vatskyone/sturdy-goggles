@@ -92,7 +92,7 @@ export class Viewer extends EventTarget {
     key.shadow.normalBias = 0.12;
     this.keyLight = key;
     s.add(key, key.target);
-    const rim = new THREE.DirectionalLight('#a9c8ff', 0.6);
+    const rim = new THREE.DirectionalLight('#e6ecff', 0.3);
     rim.position.set(-200, -80, -160);
     s.add(rim);
     s.add(new THREE.AmbientLight('#ffffff', 0.08));

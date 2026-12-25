@@ -97,7 +97,7 @@ const factories = {
   pullTab:    () => std({ color: '#2464d8', roughness: 0.5, metalness: 0 }),
   magnet:     () => std({ color: '#a9adb2', roughness: 0.28, metalness: 1 }), // nickel-plated NdFeB
   ferrite:    () => std({ color: '#1d1e21', roughness: 0.45, metalness: 0.4, normalMap: grainNormal(9, { amp: 4, blur: 3, seed: 17 }), normalScale: v2(0.35), userData: mm }), // cracked nanocrystalline sheet
-  battery:    (map) => phys({ color: map ? '#ffffff' : '#131416', map, roughness: 0.46, metalness: 0, clearcoat: 0.18, clearcoatRoughness: 0.4, normalMap: map ? null : grainNormal(26, { amp: 7, blur: 6, seed: 2 }), normalScale: v2(0.25), userData: map ? {} : mm }),
+  battery:    (map) => phys({ color: map ? '#ffffff' : '#131416', map, roughness: 0.46, metalness: 0, clearcoat: 0.18, clearcoatRoughness: 0.4, normalMap: map ? null : grainNormal(26, { amp: 7, blur: 6, seed: 2 }), normalScale: v2(0.05), userData: map ? {} : mm }),
   foil:       () => std({ color: '#b9bcc0', roughness: 0.3, metalness: 1, normalMap: grainNormal(6, { amp: 4, blur: 3, seed: 12 }), normalScale: v2(0.4), userData: mm }),
   oledBack:   () => std({ color: '#141518', roughness: 0.42, metalness: 0.5, normalMap: brushedNormal(6), normalScale: v2(0.1), userData: mm }),
   // opaque (alpha-tested corners) so it is always drawn before the cover glass
@@ -118,7 +118,7 @@ const factories = {
   anode:      () => std({ color: '#2a2c31', roughness: 0.7, metalness: 0.2 }),
   cathode:    () => std({ color: '#9aa0a8', roughness: 0.4, metalness: 0.8 }),
   separator:  () => std({ color: '#ece9e1', roughness: 0.9, metalness: 0 }),
-  graphite:   () => std({ color: '#2f3136', roughness: 0.38, metalness: 0.65, normalMap: grainNormal(12, { amp: 5, blur: 4, seed: 23 }), normalScale: v2(0.2), userData: mm }),
+  graphite:   () => std({ color: '#2f3136', roughness: 0.38, metalness: 0.65, normalMap: grainNormal(12, { amp: 5, blur: 4, seed: 23 }), normalScale: v2(0.05), userData: mm }),
   diaphragm:  () => std({ color: '#b9bdc3', roughness: 0.35, metalness: 0.6 }),
   oledLayer:  () => std({ color: '#7b3fa0', roughness: 0.4, metalness: 0.2, emissive: '#2a0f3a' }),
 };
