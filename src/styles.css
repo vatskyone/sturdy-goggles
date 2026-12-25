@@ -436,7 +436,7 @@ body.comment-mode [data-anchor]:hover, body.comment-mode #part-tree .row:hover {
 
 /* Narrow screens: the nav scrolls sideways; secondary actions move out of the way. */
 @media (max-width: 760px) {
-  .nav-inner { overflow-x: auto; scrollbar-width: none; gap: 14px; }
+  .nav-inner { overflow-x: auto; scrollbar-width: none; gap: 14px; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
   .nav-inner::-webkit-scrollbar { display: none; }
   .tabs .tab[data-tab='overview'] { display: none; }
   .top-actions .link, .top-actions .pill { display: none; }
