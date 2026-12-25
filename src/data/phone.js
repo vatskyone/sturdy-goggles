@@ -4,14 +4,14 @@
 export const PHONE = {
   codename: 'Talo', // product name (D15); formal trademark clearance pending
   tagline: 'AI-engineered 6.1" flagship running tOS: full-power SoC, triple 50 MP, 3.5 mm jack, open-source security chip, all-day+ battery.',
-  version: 'Concept rev B — 2026-12-18',
+  version: 'Concept rev C — 2026-12-25',
   targetPrice: '$799 (12/256) · $899 (16/512)',
   body: { width: 71.0, height: 148.6, thickness: 10.3, bump: 0, cornerRadius: 11 },
 };
 
 export const SPEC_SHEET = [
   ['Form factor', '148.6 × 71.0 × 10.3 mm, completely flat back (no camera bump — lies flat, no wobble), rounded aluminium side band'],
-  ['Mass (target)', '< 200 g (current estimate ≈ 197 g; structural parts computed from the 3D geometry)'],
+  ['Mass (target)', '< 200 g (current estimate ≈ 196 g; structural parts computed from the 3D geometry)'],
   ['Display', '6.1" LTPO AMOLED, 2640 × 1216 (476 ppi), 1–120 Hz, 2000 nits HBM / 3000 nits peak, 2160 Hz PWM + DC-like dimming'],
   ['Cover glass', 'Corning Gorilla Glass Victus 2 (front), 0.55 mm, flat'],
   ['Back', 'Nano-textured anodised aluminium, colour-matched to the band; full-width flush glossy camera panel (cameras top-left seen from the back) and a frosted glass Qi2/NFC panel, both 3.5 mm from the edges'],
@@ -141,5 +141,9 @@ export const DECISIONS = [
   {
     id: 'D23', status: 'decided', title: 'Mechanical architecture: cut-outs, screws, brackets, seals, thermal interface',
     detail: 'The 3D model now follows a buildable assembly. Swept aluminium band with a machined mid-frame flange and back ledge, and real stadium cut-outs for the keys, SIM tray and USB-C (keys, SIM cap and USB-C shell are pill-shaped); magnesium mid-frame screwed to the band at 8 tabs; board stack screwed to 6 mid-frame bosses; steel camera, USB-C and connector brackets; adhesive rings for the display, back and both glass panels; thermal paste, gel pads and graphite on every hot package. 21 M1.2 screws, one driver. Structural masses are now computed from the geometry (npm run mass): ≈ 197 g in total, with the cover glass at 0.55 mm.',
+  },
+  {
+    id: 'D24', status: 'decided', title: 'Rev C: continuous-curvature corners, softer edges, production-style interior',
+    detail: 'The body corners changed from plain R11 arcs to a continuous curve that starts bending earlier, so reflections flow round without a kink. All panels, ledges and seals are parallel offsets of that one curve: the 3.5 mm gap and the concentric R7.5 panel corners (D12) are unchanged. Front and back edges are rounder (1.15 × 1.9 mm), the USB-C mouth and every speaker hole have a chamfered rim, and the antenna splits are backed by a glass-filled PBT lock. Inside, shield cans, flexes, connectors, the Qi2 winding, screws and component arrays are now modelled the way they are manufactured. No supplier, cost or layout change; the band is 0.4 g lighter.',
   },
 ];

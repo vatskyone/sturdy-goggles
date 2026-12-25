@@ -1,0 +1,5 @@
+/* Inter (SIL Open Font License 1.1), Latin subset, bundled so the page and the screen artwork look the same everywhere */
+@font-face {
+  font-family: 'Inter Variable'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2') format('woff2-variations');
+}

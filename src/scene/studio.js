@@ -33,9 +33,18 @@ export function studioEnvironment(renderer, { sweep: [topHex, midHex, lowHex], p
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  // softbox fabric: bright centre, soft falloff towards the frame (this is what makes highlights look photographed)
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), img = g.createImageData(128, 128);
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+    const u = Math.abs(x / 63.5 - 1), v = Math.abs(y / 63.5 - 1), e = (q) => 1 - Math.pow(q, 5), k = Math.max(0, e(u) * e(v)) * (0.72 + 0.28 * Math.exp(-(u * u + v * v) * 1.6));
+    img.data.set([k * 255, k * 255, k * 255, 255], (y * 128 + x) * 4);
+  }
+  g.putImageData(img, 0, 0);
+  const fabric = new THREE.CanvasTexture(c);
   // emissive panels (HDR intensities) become the crisp highlights on metal and glass; flags (0) cut dark lines
   for (const [w, h, intensity, [x, y, z]] of panels) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: fabric, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     m.material.color.setScalar(Math.max(0, intensity));
     m.position.set(x, y, z);
     m.lookAt(0, 0, 0);
@@ -44,6 +53,7 @@ export function studioEnvironment(renderer, { sweep: [topHex, midHex, lowHex], p
   const pmrem = new THREE.PMREMGenerator(renderer);
   const texture = pmrem.fromScene(scene, sigma).texture;
   pmrem.dispose();
+  fabric.dispose();
   scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
   return texture;
 }

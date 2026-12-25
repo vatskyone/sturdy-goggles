@@ -1,3 +1,4 @@
+import './fonts.css';
 import { Viewer } from './scene/viewer.js';
 import { partById } from './data/parts.js';
 import { initSidebar } from './ui/sidebar.js';
@@ -9,6 +10,7 @@ import { renderOverview } from './ui/overview.js';
 
 const $ = (id) => document.getElementById(id);
 
+await Promise.race([document.fonts?.load('600 16px "Inter Variable"'), new Promise((r) => setTimeout(r, 1200))]).catch(() => {}); // part markings use it
 const viewer = new Viewer($('viewport'));
 window.viewer = viewer; // handy for debugging from the console
 
@@ -55,6 +57,7 @@ renderBom(panels.bom, (id) => { openTab('viewer'); viewer.select(id); viewer.foc
 renderDecisions(panels.decisions);
 overview = renderOverview(panels.overview, viewer, {
   openTab, setFinish, getFinish: () => finish,
+  openPart: (id) => { openTab('viewer'); viewer.setExplode(1); viewer.setView('isoBack'); viewer.select(id); },
   exploreInside: () => { openTab('viewer'); setInside(true); viewer.setExplode(1); viewer.setView('iso'); },
 });
 overview.sync();

@@ -19,7 +19,7 @@ export const PARTS = [
   // ───────────────────────────── Structure ─────────────────────────────
   {
     id: 'frame', name: 'Side band (frame)', cat: 'structure', explode: [0, 0, 0],
-    cost: 15.5, mass: 17.8, status: 'selected', label: true,
+    cost: 15.5, mass: 17.4, status: 'selected', label: true,
     summary: 'CNC-machined 7000-series aluminium band with rounded edges, machined ledges and real cut-outs, anodised.',
     specs: [
       ['Material', 'Al 7075-T6 class (≈ 570 MPa yield)'],
@@ -29,7 +29,7 @@ export const PARTS = [
       ['Cut-outs', 'Stadium holes for the 4 keys (0.15 mm clearance) and the SIM tray, stadium USB-C opening (9.2 × 3.5 mm), 6 + 6 holes on the bottom edge (speaker, mic), jack, 4-hole speaker grille and noise mic on the top edge'],
       ['Antenna splits', '4 × 1 mm slots filled with glass-filled PBT, moulded in the band colour'],
       ['Finish', 'Bead-blast + hard anodise (Type III), 3 colourways'],
-      ['Mass', '17.8 g, computed from the 3D geometry (2.81 g/cm³)'],
+      ['Mass', '17.4 g, computed from the 3D geometry (2.81 g/cm³)'],
     ],
     suppliers: ['Foxconn (FIH)', 'BYD Electronic', 'Lens Technology'],
     notes: [
@@ -94,7 +94,7 @@ export const PARTS = [
   },
   {
     id: 'cameraDeco', name: 'Camera panel', cat: 'structure', explode: [0, 0, -58],
-    cost: 3.8, mass: 2.9, status: 'selected',
+    cost: 3.8, mass: 2.7, status: 'selected',
     summary: 'Full-width flush camera panel (no bump) in glossy tinted glass, with diamond-cut aluminium lens rings and sapphire covers.',
     specs: [
       ['Size', '64 × 30.3 mm, R7.5, across the full width with 3.5 mm to the top and side edges; flush with the back (0 mm protrusion)'],

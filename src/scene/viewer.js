@@ -5,10 +5,19 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { PARTS, explodeVector } from '../data/parts.js';
 import { CATEGORIES } from '../data/phone.js';
 import { buildPart } from './models.js';
-import { setFinish, getFinish } from './materials.js';
+import { setFinish, getFinish, cut } from './materials.js';
 import { studioEnvironment, ContactShadow } from './studio.js';
+import { Pipeline } from './pipeline.js';
+import { screenTexture } from './artwork.js';
+import { computeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+// Parts you can see on the assembled phone; everything else is skipped while it is closed.
+const EXTERIOR = new Set(['frame', 'backPlate', 'rfWindow', 'cameraDeco', 'coverGlass', 'oled', 'camMain', 'camUltra', 'camTele', 'camFront', 'proxAls',
+  'flash', 'usbc', 'jack', 'mics', 'speakerBottom', 'speakerTop', 'btnPower', 'btnVolUp', 'btnVolDown', 'btnAction', 'simTray', 'seals']);
+const CLEAR = new Set(['coverGlass', 'sapphire', 'lensGlass', 'diffuser', 'etch', 'logo', 'lensEl', 'irFilter']); // cast no shadow
+const KEY = new THREE.Vector3(120, 190, 230);
 
 export class Viewer extends EventTarget {
   constructor(container) {
@@ -39,14 +48,16 @@ export class Viewer extends EventTarget {
 
   // ── setup ──────────────────────────────────────────────────────────────
   #initRenderer() {
-    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    const r = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    r.toneMapping = THREE.NeutralToneMapping; // keeps the anodised colours true, unlike ACES
-    r.toneMappingExposure = 1.1;
+    r.toneMapping = THREE.NoToneMapping; // graded at the end of the HDR pipeline
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.localClippingEnabled = true;
-    r.shadowMap.enabled = false; // no ground receiver; self-shadowing only produced acne on the screen
+    r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.shadowMap.autoUpdate = false;
+    this.pipeline = new Pipeline(r);
+    this.dirty = true;
     this.container.appendChild(r.domElement);
     this.renderer = r;
 
@@ -73,9 +84,14 @@ export class Viewer extends EventTarget {
     s.environment = studioEnvironment(this.renderer);
     this.scene = s;
 
-    const key = new THREE.DirectionalLight('#fff8f0', 1.25);
-    key.position.set(120, 160, 220);
-    s.add(key);
+    const key = new THREE.DirectionalLight('#fff6ec', 1.9);
+    key.position.copy(KEY);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.12;
+    this.keyLight = key;
+    s.add(key, key.target);
     const rim = new THREE.DirectionalLight('#a9c8ff', 0.6);
     rim.position.set(-200, -80, -160);
     s.add(rim);
@@ -90,18 +106,9 @@ export class Viewer extends EventTarget {
     this.root = new THREE.Group();
     s.add(this.root);
 
-    // floor grid
-    const grid = new THREE.GridHelper(600, 60, '#3a4250', '#252b35');
-    grid.position.y = -120;
-    grid.material.transparent = true;
-    grid.material.opacity = 0.35;
-    grid.visible = false; // light product-page look: the phone floats on a soft gradient
-    s.add(grid);
-    this.grid = grid;
-
     // clipping plane (section view) + visual helper
     this.clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
-    const helperMat = new THREE.MeshBasicMaterial({ color: '#0a84ff', transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false });
+    const helperMat = new THREE.MeshBasicMaterial({ color: '#0a84ff', transparent: true, opacity: 0.02, side: THREE.DoubleSide, depthWrite: false });
     this.clipHelper = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), helperMat);
     this.clipHelper.visible = false;
     s.add(this.clipHelper);
@@ -116,7 +123,9 @@ export class Viewer extends EventTarget {
         if (o.isMesh) {
           o.userData.partId = def.id;
           meshes.push(o);
-          if (o.material.transparent || o.material.emissiveMap) o.receiveShadow = false;
+          if (CLEAR.has(o.material.name)) o.castShadow = o.receiveShadow = false;
+          if (o.material.emissiveMap) o.receiveShadow = false;
+          if (!o.isInstancedMesh) o.raycast = acceleratedRaycast;
           const m = o.material;
           m.userData.base = {
             opacity: m.opacity, transparent: m.transparent, depthWrite: m.depthWrite,
@@ -153,7 +162,20 @@ export class Viewer extends EventTarget {
       this.parts.set(def.id, { def, root, meshes, subs, explode: new THREE.Vector3(...ev), center, size: box.getSize(new THREE.Vector3()), label });
     }
     this.#applyExplode();
+    screenTexture().userData.ready.then(() => this.invalidate());
+    // build picking trees while the browser is idle, biggest meshes first
+    const queue = [...this.parts.values()].flatMap((p) => p.meshes).filter((m) => !m.isInstancedMesh)
+      .sort((a, b) => a.geometry.attributes.position.count - b.geometry.attributes.position.count);
+    const idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 30));
+    const work = (d) => {
+      do { const m = queue.pop(); if (!m) return; if (!m.geometry.boundsTree) computeBoundsTree.call(m.geometry, { indirect: true }); } while (d.timeRemaining() > 6);
+      idle(work);
+    };
+    idle(work);
   }
+
+  /** Something visible changed: draw again (and refine again once it is still). */
+  invalidate() { this.dirty = true; }
 
   #initPicking() {
     const ray = new THREE.Raycaster();
@@ -188,8 +210,14 @@ export class Viewer extends EventTarget {
       if (this.commentMode) { this.dispatchEvent(new CustomEvent('commentpick', { detail: { id, x: e.pageX, y: e.pageY } })); return; }
       this.select(id);
     });
+    let queued = null;
     el.addEventListener('pointermove', (e) => {
       if (e.buttons) return;
+      if (queued) { queued = e; return; }
+      queued = e;
+      requestAnimationFrame(() => { const ev = queued; queued = null; hover(ev); });
+    });
+    const hover = (e) => {
       const id = pick(e);
       if (id !== this.hovered) {
         this.hovered = id;
@@ -197,7 +225,7 @@ export class Viewer extends EventTarget {
         this.#applyLook();
         this.dispatchEvent(new CustomEvent('hover', { detail: id }));
       }
-    });
+    };
     el.addEventListener('pointerleave', () => {
       if (this.hovered) { this.hovered = null; this.#applyLook(); this.dispatchEvent(new CustomEvent('hover', { detail: null })); }
     });
@@ -209,8 +237,14 @@ export class Viewer extends EventTarget {
     if (!w || !h) return;
     this.renderer.setSize(w, h);
     this.labelRenderer.setSize(w, h);
+    this.#applySize();
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.invalidate();
+  }
+  #applySize() {
+    const d = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    this.pipeline.setSize(d.x, d.y);
   }
 
   // ── state application ─────────────────────────────────────────────────
@@ -221,6 +255,9 @@ export class Viewer extends EventTarget {
       for (const s of p.subs) s.obj.position.copy(s.base).addScaledVector(s.v, t);
     }
     this.shadowDirty = true;
+    this.invalidate();
+    const closed = this.explode < 1e-3;
+    if (closed !== this._closed) { this._closed = closed; this.#applyLook(); }
     const labelsOn = this.explode > 0.15;
     if (labelsOn !== this._labelsOn) { this._labelsOn = labelsOn; this.#applyLook(); }
   }
@@ -235,8 +272,14 @@ export class Viewer extends EventTarget {
     const sel = this.selected, hov = this.hovered;
     const accent = new THREE.Color('#0a84ff');
     const hover = new THREE.Color('#7fb8ff');
+    const clip = this.section.enabled ? this.clipPlanes ??= [this.clipPlane] : null;
+    // assembled and untouched: only the outside can be seen
+    const sealed = this._closed && !this.xray && !this.inside && !this.section.enabled && !this.isolated && !this.hiddenParts.size && !this.hiddenCats.size;
+    this.invalidate();
     for (const [id, p] of this.parts) {
-      p.root.visible = this.#visible(id);
+      const was = p.root.visible;
+      p.root.visible = this.#visible(id) && !(sealed && !EXTERIOR.has(id));
+      if (was !== p.root.visible) this.shadowDirty = true;
       if (p.label) {
         const world = p.center.clone().add(p.root.position);
         const clipped = this.section.enabled && this.clipPlane.distanceToPoint(world) < 0;
@@ -247,7 +290,7 @@ export class Viewer extends EventTarget {
       // "See inside": casings of every part (or only the selected one) turn see-through
       const opened = this.inside && (!sel || id === sel || this.isolated);
       for (const mesh of p.meshes) {
-        const m = mesh.material, b = m.userData.base;
+        const m = mesh.material, b = m.userData.base, wasT = m.transparent, wasC = m.clippingPlanes;
         if (faded) {
           m.transparent = true;
           m.opacity = Math.min(b.opacity, 0.14);
@@ -266,8 +309,11 @@ export class Viewer extends EventTarget {
           else if (id === hov) { m.emissive.copy(hover); m.emissiveIntensity = 0.12; }
           else { m.emissive.copy(b.emissive); m.emissiveIntensity = b.emissiveIntensity; }
         }
-        m.clippingPlanes = this.section.enabled ? [this.clipPlane] : null;
-        m.needsUpdate = true;
+        m.clippingPlanes = clip;
+        m.clipShadows = true;
+        const cast = !CLEAR.has(m.name) && !(m.transparent && !b.transparent);
+        if (cast !== mesh.castShadow) { mesh.castShadow = cast; this.shadowDirty = true; }
+        if (wasT !== m.transparent || wasC !== m.clippingPlanes) m.needsUpdate = true;
       }
       if (p.label) p.label.element.classList.toggle('active', id === sel);
     }
@@ -313,6 +359,7 @@ export class Viewer extends EventTarget {
     const sgn = flip ? -1 : 1;
     this.clipPlane.normal.set(n[0] * sgn, n[1] * sgn, n[2] * sgn);
     this.clipPlane.constant = offset * sgn;
+    cut.value = enabled ? 1 : 0;
     // helper plane
     const h = this.clipHelper;
     h.visible = enabled;
@@ -336,6 +383,7 @@ export class Viewer extends EventTarget {
         if (tag === 'glass') mesh.material.color.set(f.glass);
         if (tag === 'fill') mesh.material.color.set(f.fill);
       }
+    this.invalidate();
   }
 
   /** Bounding box of a part at its current (exploded) position. */
@@ -347,7 +395,6 @@ export class Viewer extends EventTarget {
     return b;
   }
 
-  /** Local (unexploded) dimensions of a part in mm. */
   /** Page coordinates of a part's centre (exploded position included), or null when off-screen or hidden. */
   partScreenPoint(id) {
     const p = this.parts.get(id);
@@ -359,6 +406,7 @@ export class Viewer extends EventTarget {
     const r = this.renderer.domElement.getBoundingClientRect();
     return { x: r.left + window.scrollX + ((v.x + 1) / 2) * r.width, y: r.top + window.scrollY + ((1 - v.y) / 2) * r.height };
   }
+  /** Local (unexploded) dimensions of a part in mm. */
   partSize(id) { return this.parts.get(id).size; }
 
   setView(name, animate = true) {
@@ -409,54 +457,37 @@ export class Viewer extends EventTarget {
     };
   }
 
-  /**
-   * Render a product shot off-screen (transparent background) without disturbing the live view:
-   * { view, explode 0…1, finish, inside, w, h, zoom, crop } → PNG data URL.
-   * crop (a fraction, e.g. 0.04) trims the empty margin to the phone's bounds plus that padding.
-   */
-  snapshot({ view = 'iso', explode = 0, finish, inside = false, w = 1400, h = 1000, zoom = 1, crop } = {}) {
-    const r = this.renderer, cam = this.camera;
-    const prev = {
-      pos: cam.position.clone(), tgt: this.controls.target.clone(), aspect: cam.aspect, near: cam.near,
-      explode: this.explode, target: this.explodeTarget, sel: this.selected, hov: this.hovered, inside: this.inside,
-      finish: this.finishKey || 'midnight', size: r.getSize(new THREE.Vector2()), ratio: r.getPixelRatio(), xray: this.xray,
-    };
-    this.selected = null; this.hovered = null; this.xray = false; this.inside = inside;
-    this.explode = this.explodeTarget = explode;
-    this.#applyExplode();
-    this.#applyLook();
-    if (finish) this.setFinish(finish);
-    for (const p of this.parts.values()) if (p.label) p.label.visible = false;
-    this.setView(view, false);
-    cam.position.sub(this.controls.target).multiplyScalar(1 / zoom).add(this.controls.target);
-    r.setPixelRatio(1);
-    r.setSize(w, h, false);
-    cam.aspect = w / h;
-    cam.near = 8;
-    cam.updateProjectionMatrix();
-    this.#updateShadow();
-    r.render(this.scene, cam);
-    const url = crop == null ? r.domElement.toDataURL('image/png') : cropToContent(r.domElement, crop);
-    // restore
-    r.setPixelRatio(prev.ratio);
-    r.setSize(prev.size.x, prev.size.y);
-    cam.aspect = prev.aspect; cam.near = prev.near; cam.updateProjectionMatrix();
-    cam.position.copy(prev.pos); this.controls.target.copy(prev.tgt); this.controls.update();
-    this.selected = prev.sel; this.hovered = prev.hov; this.xray = prev.xray; this.inside = prev.inside;
-    this.explode = prev.explode; this.explodeTarget = prev.target;
-    if (finish) this.setFinish(prev.finish);
-    this.#applyExplode();
-    this.#applyLook();
-    this.shadowDirty = true;
-    return url;
-  }
-
-  /** Re-render the contact shadow for the visible parts (clipped like them in section view). */
+  /** Re-render the contact shadow and fit the key light's shadow map to the visible parts. */
   #updateShadow() {
     const box = new THREE.Box3();
     for (const p of this.parts.values()) if (p.root.visible) box.expandByObject(p.root);
     this.shadow.update(this.scene, box, { hide: [this.clipHelper], clippingPlanes: this.section.enabled ? [this.clipPlane] : null });
     this.shadowDirty = false;
+    if (box.isEmpty()) return;
+    const c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2, cam = this.keyLight.shadow.camera;
+    this.keyLight.target.position.copy(c);
+    this.lightRadius = r;
+    Object.assign(cam, { left: -r, right: r, top: r, bottom: -r, near: 20, far: 320 + 2 * r });
+    cam.updateProjectionMatrix();
+    this.#aimKey(0);
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  /** Move the key light over its softbox: each refinement frame samples another point, so shadows get soft edges. */
+  #aimKey(i) {
+    const k = this.keyLight, dir = KEY.clone().normalize(), a = i * 2.39996, s = i ? Math.sqrt(((i * 0.618034) % 1)) * 0.17 : 0;
+    const u = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), v = dir.clone().cross(u);
+    dir.addScaledVector(u, Math.cos(a) * s).addScaledVector(v, Math.sin(a) * s).normalize();
+    k.position.copy(k.target.position).addScaledVector(dir, 160 + (this.lightRadius || 90));
+    k.updateMatrixWorld(); k.target.updateMatrixWorld();
+  }
+
+  #draw(moving) {
+    if (this.shadowDirty) this.#updateShadow();
+    this.pipeline.render(this.scene, this.camera, {
+      focus: this.camera.position.distanceTo(this.controls.target), moving, ao: !this.xray,
+      onSample: (i) => { if (i || this._lightMoved) { this.#aimKey(i); this._lightMoved = i > 0; this.renderer.shadowMap.needsUpdate = true; } },
+    });
   }
 
   /** Hide any label that would overlap one already shown (the selected part's first, then in parts-list order). */
@@ -476,60 +507,59 @@ export class Viewer extends EventTarget {
     }
   }
 
+  /** Fully refined image of the current view (transparent background). */
   screenshot() {
-    this.renderer.render(this.scene, this.camera);
+    this.pipeline.reset();
+    while (!this.pipeline.converged) this.#draw(false);
     return this.renderer.domElement.toDataURL('image/png');
   }
 
   #loop() {
-    let last = performance.now();
+    let last = performance.now(), slow = 0;
+    const base = this.renderer.getPixelRatio();
+    const ratio = (q) => { if (Math.abs(q - this.renderer.getPixelRatio()) > 1e-3) { this.renderer.setPixelRatio(q); this.#applySize(); } };
     const tick = (now) => {
-      const dt = Math.min(0.25, (now - last) / 1000);
+      requestAnimationFrame(tick);
+      const gap = now - last, dt = Math.min(0.25, gap / 1000);
       last = now;
+      if (!this.container.clientWidth) return; // another tab is open
+      let moving = this.dirty;
+      this.dirty = false;
       if (Math.abs(this.explode - this.explodeTarget) > 1e-4) {
-        const step = dt * 1.6;
+        const step = dt * 1.1;
         this.explode += THREE.MathUtils.clamp(this.explodeTarget - this.explode, -step, step);
         this.#applyExplode();
         this.dispatchEvent(new CustomEvent('explode', { detail: this.explode }));
+        moving = true;
       }
       if (this.anim) {
         const a = this.anim;
-        a.t = Math.min(1, a.t + dt * 1.8);
+        a.t = Math.min(1, a.t + dt * 1.4);
         const k = ease(a.t);
         this.camera.position.lerpVectors(a.p0, a.p1, k);
         this.controls.target.lerpVectors(a.t0, a.t1, k);
         if (a.t >= 1) this.anim = null;
+        moving = true;
       }
-      this.controls.update();
+      if (this.controls.update()) moving = true;
       // keep depth precision high: near plane follows the viewing distance
       const near = THREE.MathUtils.clamp(this.camera.position.distanceTo(this.controls.target) * 0.06, 2, 30);
-      if (Math.abs(near - this.camera.near) > 0.5) { this.camera.near = near; this.camera.updateProjectionMatrix(); }
-      if (this.shadowDirty) this.#updateShadow();
-      this.renderer.render(this.scene, this.camera);
-      this.labelRenderer.render(this.scene, this.camera);
-      if (now - (this._declutterAt || 0) > 120) { this._declutterAt = now; this.#declutterLabels(); }
-      requestAnimationFrame(tick);
+      if (Math.abs(near - this.camera.near) > 0.5) { this.camera.near = near; this.camera.updateProjectionMatrix(); moving = true; }
+      const p = this.pipeline;
+      if (moving) {
+        // slow GPU: fewer pixels while moving, full resolution again at rest
+        slow = THREE.MathUtils.clamp(slow + (gap > 40 ? 1 : gap < 24 ? -0.25 : 0), 0, 12);
+        ratio(slow > 6 ? Math.max(0.75, base * 0.6) : base);
+        p.samples = slow > 9 ? 12 : 48;
+        p.reset();
+        this.#draw(true);
+      } else if (!p.converged) {
+        if (this.renderer.getPixelRatio() !== base) ratio(base);
+        this.#draw(false);
+      }
+      if (moving || p.sample < 3) this.labelRenderer.render(this.scene, this.camera);
+      if (now - (this._declutterAt || 0) > 120 && p.sample < 12) { this._declutterAt = now; this.#declutterLabels(); }
     };
     requestAnimationFrame(tick);
   }
-}
-
-/** Copy the canvas, trimmed to its non-transparent pixels plus `pad` (a fraction of the larger side). */
-function cropToContent(src, pad) {
-  const c = document.createElement('canvas');
-  c.width = src.width; c.height = src.height;
-  const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(src, 0, 0);
-  const { data, width: W, height: H } = g.getImageData(0, 0, c.width, c.height);
-  let x0 = W, y0 = H, x1 = -1, y1 = -1;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (data[(y * W + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  }
-  if (x1 < 0) return c.toDataURL('image/png');
-  const p = Math.round(Math.max(x1 - x0, y1 - y0) * pad);
-  x0 = Math.max(0, x0 - p); y0 = Math.max(0, y0 - p); x1 = Math.min(W - 1, x1 + p); y1 = Math.min(H - 1, y1 + p);
-  const o = document.createElement('canvas');
-  o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
-  o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
-  return o.toDataURL('image/png');
 }

@@ -11,6 +11,7 @@
     "mass": "node scripts/mass.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
     "three": "^0.180.0",
     "three-bvh-csg": "^0.0.19",
     "three-mesh-bvh": "^0.10.1"

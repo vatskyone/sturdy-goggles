@@ -1,4 +1,4 @@
-# Talo — design rationale (concept rev B)
+# Talo — design rationale (concept rev C)
 
 ## Brief
 
@@ -102,10 +102,21 @@ The hardware is already unified: the SoC's CPU, GPU, NPU and ISP all address the
 
 * **BOM estimate:** ≈ $465 (12/256 SKU, see app BOM tab). With assembly, royalties, packaging and logistics ≈ $500 landed.
   At ~1.6× landed cost → $799 retail is viable with thin-but-healthy margins.
-* **Mass estimate:** ≈ 197 g (parts incl. 77 g battery; structural parts computed from the geometry with `npm run mass`). Target < 200 g (D14).
+* **Mass estimate:** ≈ 196 g (parts incl. 77 g battery; structural parts computed from the geometry with `npm run mass`). Target < 200 g (D14).
 * **Battery life estimate:** 10–12 h screen-on mixed use; ~1.75 days typical.
 
 All cost/mass figures are planning estimates, not supplier quotes.
+
+## Rev C: realism pass (2026-12-25)
+
+* **Industrial design:** continuous-curvature body corners (superellipse with the same diagonal as R11); every panel, ledge
+  and seal is a parallel offset of that curve, so the 3.5 mm gaps are constant. Edges 1.15 × 1.9 mm, chamfered openings.
+* **Interior:** two-piece shield cans with vents, dimples and laser codes; BGA packages on underfill; component arrays on a
+  placement grid; black solder-mask boards with routed copper; folded flexes and pinned connectors; a wound Qi2 coil with
+  plated magnet segments; ridged lens baffles and spherical coated elements; six-lobe screws with threads.
+* **Rendering:** the viewer uses an HDR pipeline (ambient occlusion, bloom, grading) and refines at rest to soft shadows and
+  a shallow depth of field. The overview uses path-traced images of the same geometry (`studio/`).
+* **Checks:** `npm run mass` still computes structural masses from the geometry (≈ 196.4 g in total).
 
 ## Next steps
 

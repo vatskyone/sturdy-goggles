@@ -6,7 +6,37 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Brush, Evaluator, ADDITION, SUBTRACTION, INTERSECTION } from 'three-bvh-csg';
 
 // ── Paths ────────────────────────────────────────────────────────────────
+// Continuous-curvature body corner: a superellipse that starts bending 1.5 R before the corner, so highlights flow
+// round it without the visible kink of a plain arc. Its diagonal matches an R11 arc. Every body-sized outline
+// (glass, mid-frame, panels, band ledges) is a parallel offset of this one master curve, so all gaps stay constant.
+const MASTER_R = 11, REACH = MASTER_R * 1.5;
+const EXPO = Math.LN2 / -Math.log(1 - (MASTER_R * (1 - Math.SQRT1_2)) / REACH);
+/** Top-right corner, from the right edge to the top edge: [insetX, insetY, normalX, normalY] from the sharp corner. */
+export function masterCorner(n = 28) {
+  const out = [];
+  for (let k = 0; k <= n; k++) {
+    const a = (k / n) * Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
+    const u = Math.pow(c, 2 / EXPO), v = Math.pow(s, 2 / EXPO);
+    const nx = Math.pow(u, EXPO - 1), ny = Math.pow(v, EXPO - 1), l = Math.hypot(nx, ny);
+    out.push([REACH * (1 - u), REACH * (1 - v), k === n ? 0 : nx / l, k === 0 ? 0 : ny / l]);
+  }
+  return out;
+}
+/** Points of a body-sized outline (counter-clockwise from the right edge): [x, y, nx, ny]. */
+export function bodyOutline(w, h, r, cx = 0, cy = 0, n = 28) {
+  const d = MASTER_R - r, m = masterCorner(n), X = w / 2 + d, Y = h / 2 + d, pts = [];
+  const corner = (sx, sy, list) => list.forEach(([ix, iy, nx, ny]) => pts.push([cx + sx * (X - ix - nx * d), cy + sy * (Y - iy - ny * d), sx * nx, sy * ny]));
+  const rev = [...m].reverse();
+  corner(1, 1, m); corner(-1, 1, rev); corner(-1, -1, m); corner(1, -1, rev);
+  return pts;
+}
+
 export function roundedRectPath(path, w, h, r, cx = 0, cy = 0) {
+  if (r >= 6 && r <= MASTER_R && w >= 58 && h >= 25) { // body-sized: follow the master corner
+    bodyOutline(w, h, r, cx, cy).forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
+    path.closePath();
+    return path;
+  }
   r = Math.max(0.01, Math.min(r, w / 2 - 0.01, h / 2 - 0.01));
   const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2;
   path.moveTo(x0 + r, y0);
@@ -50,6 +80,47 @@ export function rrRing(w, h, r, wi, hi, ri, cx = 0, cy = 0) {
 }
 
 // ── Meshes ───────────────────────────────────────────────────────────────
+/**
+ * Vertex normals for extrusions (extrusion axis = z): flat faces stay perfectly flat right up to their edge, bevels
+ * and round walls blend into them, real edges (> 32°) stay crisp. Weighted by area, so thin triangles do not smear.
+ */
+export function smooth(src, crease = Math.cos(0.56)) {
+  const geo = src.index ? src.toNonIndexed() : src, p = geo.attributes.position.array, nT = p.length / 9;
+  const fn = new Float32Array(nT * 3), ar = new Float32Array(nT), at = new Map(), key = new Array(nT * 3);
+  for (let t = 0; t < nT; t++) {
+    const o = t * 9, ax = p[o + 3] - p[o], ay = p[o + 4] - p[o + 1], az = p[o + 5] - p[o + 2], bx = p[o + 6] - p[o], by = p[o + 7] - p[o + 1], bz = p[o + 8] - p[o + 2];
+    const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, l = Math.hypot(x, y, z) || 1;
+    fn.set([x / l, y / l, z / l], t * 3); ar[t] = l;
+    for (let k = 0; k < 3; k++) {
+      const q = `${Math.round(p[o + k * 3] * 2e3)},${Math.round(p[o + k * 3 + 1] * 2e3)},${Math.round(p[o + k * 3 + 2] * 2e3)}`;
+      key[t * 3 + k] = q;
+      at.has(q) ? at.get(q).push(t) : at.set(q, [t]);
+    }
+  }
+  const out = new Float32Array(p.length);
+  for (let t = 0; t < nT; t++) {
+    const a = fn[t * 3], b = fn[t * 3 + 1], c = fn[t * 3 + 2], flat = Math.abs(c) > 0.9999;
+    for (let k = 0; k < 3; k++) {
+      let x = a, y = b, z = c;
+      if (!flat) {
+        x = y = z = 0;
+        let cap = 0;
+        for (const f of at.get(key[t * 3 + k])) {
+          const u = fn[f * 3], v = fn[f * 3 + 1], w = fn[f * 3 + 2];
+          if (u * a + v * b + w * c < crease) continue;
+          if (Math.abs(w) > 0.9999) cap = Math.sign(w);
+          x += u * ar[f]; y += v * ar[f]; z += w * ar[f];
+        }
+        if (cap) { x = y = 0; z = cap; }
+        const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
+      }
+      out.set([x, y, z], (t * 3 + k) * 3);
+    }
+  }
+  geo.setAttribute('normal', new THREE.BufferAttribute(out, 3));
+  return geo;
+}
+
 /** Extrude a 2D shape between z0 and z1. */
 export function extrude(shape, z0, z1, mat, opts = {}) {
   const depth = Math.max(0.01, z1 - z0);
@@ -62,7 +133,7 @@ export function extrude(shape, z0, z1, mat, opts = {}) {
     bevelSegments: opts.bevelSegments ?? 4,
     curveSegments: opts.curveSegments ?? 24,
   });
-  const m = new THREE.Mesh(geo, mat);
+  const m = new THREE.Mesh(smooth(geo), mat);
   m.position.z = z0 + bevel;
   return m;
 }
@@ -78,10 +149,11 @@ const AXIS_Y = new THREE.Matrix4().makeRotationX(Math.PI / 2);                  
 export function prismGeo(shape, axis, a0, a1, { bevel = 0, bevelSegments = 3, curveSegments = 24 } = {}) {
   const depth = Math.max(0.01, a1 - a0);
   bevel = Math.min(bevel, depth / 2 - 0.005);
-  const geo = new THREE.ExtrudeGeometry(shape, {
+  let geo = new THREE.ExtrudeGeometry(shape, {
     depth: Math.max(0.01, depth - 2 * Math.max(0, bevel)), bevelEnabled: bevel > 0, bevelThickness: bevel,
     bevelSize: bevel, bevelOffset: -bevel, bevelSegments, curveSegments,
   });
+  geo = smooth(geo);
   if (bevel > 0) geo.translate(0, 0, bevel);
   if (axis === 'x') { geo.applyMatrix4(AXIS_X); geo.translate(a0, 0, 0); }
   else if (axis === 'y') { geo.applyMatrix4(AXIS_Y); geo.translate(0, a1, 0); }
@@ -92,23 +164,18 @@ export const prism = (shape, axis, a0, a1, mat, opts) => new THREE.Mesh(prismGeo
 
 /**
  * Sweep a closed cross-section around a rounded-rectangle outline (w × h, corner radius r, centred on 0, 0):
- * used for the side band. profile = [[d, z, smooth], …], d = distance inwards from the outline. Offsets of a
- * rounded rectangle stay concentric (radius r − d), so ledges and walls follow the outer corners exactly.
+ * used for the side band. profile = [[d, z, smooth], …], d = distance inwards from the outline. Offsets follow
+ * the outline's normals, so ledges and walls stay parallel to the outer corners.
  * Vertices flagged smooth share normals (curved edges); the rest are creases. Returns a closed, non-indexed
  * geometry with outward-facing triangles and UVs in millimetres.
  */
 export function sweepGeo(profile, w, h, r, arcSegs = 24) {
   const path = [];
-  const cs = [[w / 2 - r, h / 2 - r], [-w / 2 + r, h / 2 - r], [-w / 2 + r, -h / 2 + r], [w / 2 - r, -h / 2 + r]];
   let s = 0, px, py;
-  cs.forEach(([cx, cy], q) => {
-    for (let k = 0; k <= arcSegs; k++) {
-      const a = (q + k / arcSegs) * Math.PI / 2, nx = Math.cos(a), ny = Math.sin(a);
-      const x = cx + nx * r, y = cy + ny * r;
-      if (path.length) s += Math.hypot(x - px, y - py);
-      path.push([x, y, nx, ny, s]); px = x; py = y;
-    }
-  });
+  for (const [x, y, nx, ny] of bodyOutline(w, h, r, 0, 0, arcSegs)) {
+    if (path.length) s += Math.hypot(x - px, y - py);
+    path.push([x, y, nx, ny, s]); px = x; py = y;
+  }
   const total = s + Math.hypot(path[0][0] - px, path[0][1] - py);
   const n = profile.length, N = path.length;
   let area = 0;
@@ -254,42 +321,15 @@ export function group(...children) {
   return g;
 }
 
-// ── Canvas textures ──────────────────────────────────────────────────────
-const texCache = new Map();
-
-/** A chip-top marking texture. lines: [[text, sizeRatio]] */
-export function chipTexture(lines, { bg = '#17181b', fg = '#c9ccd2', w = 512, h = 512, logo = false } = {}) {
-  const key = JSON.stringify([lines, bg, fg, w, h, logo]);
-  if (texCache.has(key)) return texCache.get(key);
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  const g = c.getContext('2d');
-  g.fillStyle = bg; g.fillRect(0, 0, w, h);
-  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const total = lines.reduce((a, [, s]) => a + s, 0);
-  let y = h / 2 - (total * h) / 2 + (lines[0]?.[1] * h) / 2;
-  lines.forEach(([t, s]) => {
-    g.font = `600 ${Math.round(s * h * 0.8)}px Inter, system-ui, sans-serif`;
-    g.fillText(t, w / 2, y);
-    y += s * h;
-  });
-  if (logo) { g.beginPath(); g.arc(w * 0.12, h * 0.12, w * 0.035, 0, Math.PI * 2); g.fill(); }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  texCache.set(key, tex);
-  return tex;
-}
-
-/** Generic canvas texture painter. */
-export function paintTexture(key, w, h, paint) {
-  if (texCache.has(key)) return texCache.get(key);
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  paint(c.getContext('2d'), w, h);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  texCache.set(key, tex);
-  return tex;
+/** Texture coordinates in millimetres, projected along each triangle's main axis (for tiled surface textures). */
+export function mmUV(geo) {
+  const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position.array, uv = new Float32Array((p.length / 3) * 2);
+  for (let i = 0; i < p.length; i += 9) {
+    const ax = p[i + 3] - p[i], ay = p[i + 4] - p[i + 1], az = p[i + 5] - p[i + 2], bx = p[i + 6] - p[i], by = p[i + 7] - p[i + 1], bz = p[i + 8] - p[i + 2];
+    const nx = Math.abs(ay * bz - az * by), ny = Math.abs(az * bx - ax * bz), nz = Math.abs(ax * by - ay * bx);
+    const [u, v] = nz >= nx && nz >= ny ? [0, 1] : nx >= ny ? [1, 2] : [0, 2];
+    for (let k = 0; k < 3; k++) { uv[((i / 3) + k) * 2] = p[i + k * 3 + u]; uv[((i / 3) + k) * 2 + 1] = p[i + k * 3 + v]; }
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return g;
 }

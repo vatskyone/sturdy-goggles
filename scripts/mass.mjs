@@ -31,3 +31,6 @@ for (const p of PARTS) {
 console.log('part'.padEnd(16), 'meshes', 'geometry g', ' listed g');
 for (const [id, n, g, m] of rows) console.log(id.padEnd(16), String(n).padStart(6), g.toFixed(2).padStart(10), m.toFixed(2).padStart(9), Math.abs(g - m) > 0.15 ? '  ← update' : '');
 console.log(`\nTotal listed ${listed.toFixed(1)} g · with geometry masses ${adjusted.toFixed(1)} g`);
+let tri = 0, meshes = 0;
+for (const p of PARTS) BUILDERS[p.id]().traverse((o) => { if (o.isMesh) { meshes++; tri += ((o.geometry.index || o.geometry.attributes.position).count / 3) * (o.isInstancedMesh ? o.count : 1); } });
+console.log(`${meshes} meshes · ${(tri / 1e6).toFixed(2)} M triangles`);
