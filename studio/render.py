@@ -635,4 +635,5 @@ def main():
         print('done', shot, fin, flush=True)
 
 
-main()
+if __name__ == "__main__":
+    main()
