@@ -169,7 +169,7 @@ export class Viewer extends EventTarget {
     const idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 30));
     const work = (d) => {
       do { const m = queue.pop(); if (!m) return; if (!m.geometry.boundsTree) computeBoundsTree.call(m.geometry, { indirect: true }); } while (d.timeRemaining() > 6);
-      idle(work);
+      idle(work, { timeout: 250 });
     };
     idle(work);
   }

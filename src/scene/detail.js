@@ -95,7 +95,7 @@ export function shieldCan(x0, x1, y0, y1, z0, z1, { down = false, id = 'SC', ven
   const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, t = 0.13, mat = M.shield();
   const lid = rrShape(w, h, 0.55, cx, cy);
   if (vents) {
-    const horiz = w >= h, n = Math.max(3, Math.min(12, Math.floor((horiz ? w : h) * 0.42 / 0.9)));
+    const horiz = w >= h || w > 4.5, n = Math.max(3, Math.min(12, Math.floor((horiz ? w : h) * (w >= h ? 0.42 : 0.6) / 0.9)));
     for (let i = 0; i < n; i++) for (const s of [0, 1]) {
       const a = (i - (n - 1) / 2) * 0.9 + s * 0.45 - 0.22, b = (horiz ? h : w) / 2 - 1.1 - s * 0.75;
       if (b > 0.6) lid.holes.push(circleHole(0.21, cx + (horiz ? a : -b), cy + (horiz ? -b : a)));

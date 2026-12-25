@@ -45,7 +45,7 @@ export function renderOverview(el, viewer, { openTab, setFinish, getFinish, expl
   // Captions of the opening animation: [from, to, title, text] in scroll progress
   const chapters = [
     [0.0, 0.2, 'One solid object.', 'Scroll to open it.'],
-    [0.26, 0.46, 'Back off, seals first.', 'Etched glass, camera glass and a nano-textured aluminium plate, held by three adhesive rings.'],
+    [0.26, 0.46, 'Back off, seals first.', 'Etched glass, camera glass and a nano-textured aluminium plate, sealed with adhesive rings.'],
     [0.52, 0.72, 'Everything earns its place.', '6000 mAh, two stacked logic boards, a vapour chamber, a 3 cc speaker chamber. No dead space.'],
     [0.78, 1.01, `${PARTS.length} parts. 21 screws. One driver.`, 'Every one modelled, weighed and documented.'],
   ];
@@ -99,7 +99,7 @@ export function renderOverview(el, viewer, { openTab, setFinish, getFinish, expl
       <div class="ctas"><button class="pill" data-go="decisions">Read the decision log</button></div>
     </div>
 
-    <div class="feature">
+    <div class="feature flip">
       <div class="shot-stack macro" data-shot="macro_camera" data-alt="Close-up of the camera panel"></div>
       <div class="feature-copy">
         <h2>Three lenses.<br />Zero bump.</h2>
@@ -113,12 +113,12 @@ export function renderOverview(el, viewer, { openTab, setFinish, getFinish, expl
       </div>
     </div>
 
-    <div class="feature flip">
+    <div class="feature">
       <div class="shot-stack macro" data-shot="macro_edge" data-alt="Close-up of the bottom edge with USB-C and speaker"></div>
       <div class="feature-copy">
         <h2>Milled.<br />Then mirrored.</h2>
-        <p>Every opening is cut into the aluminium band and centred in its thickness. Six speaker holes on one side, six on the other,
-          each with a countersunk rim.</p>
+        <p>Every opening is cut into the aluminium band and centred in its thickness. Six speaker holes on one side, a matching
+          microphone row on the other, each with a countersunk rim.</p>
         <ul class="facts">
           <li><b>Balanced stereo</b> from matched top and bottom speakers</li>
           <li><b>130 dB</b> headphone jack, Cirrus Logic CS43131</li>
@@ -159,7 +159,7 @@ export function renderOverview(el, viewer, { openTab, setFinish, getFinish, expl
         <b>Tap a point</b> to open that part in 3D.</p>
       <div class="inside-shot">
         <div class="shot-stack" data-shot="interior" data-alt="Talo with its back removed"></div>
-        ${spots.map(([id, x, y, t, side]) => `<button class="spot ${side}" data-part="${id}" style="left:${x}%;top:${y}%"><i></i><span>${esc(t)}</span></button>`).join('')}
+        ${spots.map(([id, x, y, t, side]) => `<button class="spot ${side}" data-part="${id}" aria-label="${esc(t)}" style="left:${x}%;top:${y}%;--d:${side === 'r' ? 79 - x : x - 21}cqw"><i></i><span>${esc(t)}</span></button>`).join('')}
       </div>
       <div class="ctas"><button class="pill" data-go="inside">See every part</button><button class="link chev" data-go="bom">Parts and costs</button></div>
     </div>
