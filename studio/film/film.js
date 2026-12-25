@@ -105,7 +105,7 @@ const BLUE = 'rgba(40, 76, 170, 0.34)';
 
 scene(0, 96, (r) => {
   const hz = haze(r, 760, 1000, 500, 1500, 'rgba(40, 80, 190, 0.20)');
-  const s = shot(r, 'edge');
+  const s = shot(r, 'edge', { bloom: 0.18 });
   const t = type(r, 'h left', 'What if\nnothing\nstuck\nout?', { top: 640, fontSize: 118 }, { from: 16, to: 66, gap: 7, len: 18 });
   return async (f) => { hz.style.opacity = ease(f, 10, 60); t.go(f); await s.go(f); };
 });
