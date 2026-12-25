@@ -16,6 +16,9 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 // Parts you can see on the assembled phone; everything else is skipped while it is closed.
 const EXTERIOR = new Set(['frame', 'backPlate', 'rfWindow', 'cameraDeco', 'coverGlass', 'oled', 'camMain', 'camUltra', 'camTele', 'camFront', 'proxAls',
   'flash', 'usbc', 'jack', 'mics', 'speakerBottom', 'speakerTop', 'btnPower', 'btnVolUp', 'btnVolDown', 'btnAction', 'simTray', 'seals']);
+// Outer skin. While the phone is closed, everything behind it gets a slope-scaled depth offset: walls seen edge-on
+// otherwise extrapolate past the panels at multisample positions and show up as faint lines.
+const SKIN = new Set(['frame', 'backPlate', 'rfWindow', 'cameraDeco', 'coverGlass']);
 const CLEAR = new Set(['coverGlass', 'sapphire', 'lensGlass', 'diffuser', 'etch', 'logo', 'lensEl', 'irFilter']); // cast no shadow
 const KEY = new THREE.Vector3(120, 190, 230);
 
@@ -291,6 +294,10 @@ export class Viewer extends EventTarget {
       const opened = this.inside && (!sel || id === sel || this.isolated);
       for (const mesh of p.meshes) {
         const m = mesh.material, b = m.userData.base, wasT = m.transparent, wasC = m.clippingPlanes;
+        const own = m.userData.offset ??= [m.polygonOffset, m.polygonOffsetFactor]; // decals bring their own offset
+        const behind = sealed && !SKIN.has(id) && !own[0];
+        m.polygonOffset = own[0] || behind;
+        m.polygonOffsetFactor = behind ? 2 : own[1];
         if (faded) {
           m.transparent = true;
           m.opacity = Math.min(b.opacity, 0.14);

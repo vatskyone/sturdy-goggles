@@ -6,21 +6,15 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Brush, Evaluator, ADDITION, SUBTRACTION, INTERSECTION } from 'three-bvh-csg';
 
 // ── Paths ────────────────────────────────────────────────────────────────
-// Continuous-curvature body corner: a superellipse that starts bending 1.5 R before the corner, so highlights flow
-// round it without the visible kink of a plain arc. Its diagonal matches an R11 arc. Every body-sized outline
-// (glass, mid-frame, panels, band ledges) is a parallel offset of this one master curve, so all gaps stay constant.
-const MASTER_R = 11, REACH = MASTER_R * 1.5;
-const EXPO = Math.LN2 / -Math.log(1 - (MASTER_R * (1 - Math.SQRT1_2)) / REACH);
+// Body corner: a plain R11 arc. Every body-sized outline (glass, mid-frame, back plates, band ledges) is a parallel
+// offset of this one master curve, so corners are concentric (back plates: R11 − 3.5 = R7.5) and gaps stay constant.
+const MASTER_R = 11;
 /** Top-right corner, from the right edge to the top edge: [insetX, insetY, normalX, normalY] from the sharp corner. */
 export function masterCorner(n = 28) {
-  const out = [];
-  for (let k = 0; k <= n; k++) {
-    const a = (k / n) * Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
-    const u = Math.pow(c, 2 / EXPO), v = Math.pow(s, 2 / EXPO);
-    const nx = Math.pow(u, EXPO - 1), ny = Math.pow(v, EXPO - 1), l = Math.hypot(nx, ny);
-    out.push([REACH * (1 - u), REACH * (1 - v), k === n ? 0 : nx / l, k === 0 ? 0 : ny / l]);
-  }
-  return out;
+  return Array.from({ length: n + 1 }, (_, k) => {
+    const a = (k / n) * Math.PI / 2, c = k === n ? 0 : Math.cos(a), s = Math.sin(a);
+    return [MASTER_R * (1 - c), MASTER_R * (1 - s), c, s];
+  });
 }
 /** Points of a body-sized outline (counter-clockwise from the right edge): [x, y, nx, ny]. */
 export function bodyOutline(w, h, r, cx = 0, cy = 0, n = 28) {

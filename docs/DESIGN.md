@@ -23,8 +23,7 @@ Talo is pitched as a phone **engineered with AI**: every part was chosen, placed
 and every trade-off is written down in the decision log. Structural masses are computed from the 3D geometry
 (`npm run mass`), not guessed. On the software side, **tOS** puts the assistant, personal memory and **tOS Shield**
 (scam call/message screening, link and QR guard, app-behaviour watch) inside the system, anchored in hardware by
-the OpenTitan chip. The product page uses "first" claims as positioning for this concept only; they must be
-verified before any public use.
+the OpenTitan chip. The product page makes no "first" claims.
 
 ## Decided (with the user, 2026-12-18)
 
@@ -109,8 +108,8 @@ All cost/mass figures are planning estimates, not supplier quotes.
 
 ## Rev C: realism pass (2026-12-25)
 
-* **Industrial design:** continuous-curvature body corners (superellipse with the same diagonal as R11); every panel, ledge
-  and seal is a parallel offset of that curve, so the 3.5 mm gaps are constant. Edges 1.15 × 1.9 mm, chamfered openings.
+* **Industrial design:** plain R11 body corners; every panel, ledge and seal is a parallel offset, so the back plates keep
+  concentric R7.5 corners and constant 3.5 mm gaps. Edges 1.15 × 1.9 mm, chamfered openings.
 * **Interior:** two-piece shield cans with vents, dimples and laser codes; BGA packages on underfill; component arrays on a
   placement grid; black solder-mask boards with routed copper; folded flexes and pinned connectors; a wound Qi2 coil with
   plated magnet segments; ridged lens baffles and spherical coated elements; six-lobe screws with threads.

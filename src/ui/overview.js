@@ -60,7 +60,7 @@ export function renderOverview(el, viewer, { openTab, setFinish, getFinish, expl
     <div class="hero">
       <p class="eyebrow">Introducing Talo</p>
       <h1>${esc(PHONE.codename)}</h1>
-      <p class="sub">The first phone engineered by AI.<sup>1</sup></p>
+      <p class="sub">All flagship. No bump.</p>
       <div class="hero-shot shot-stack" data-shot="hero" data-alt="Talo, screen and back"></div>
       <div class="finish-picker">
         <div class="swatches" role="radiogroup" aria-label="Colour">
@@ -177,7 +177,6 @@ export function renderOverview(el, viewer, { openTab, setFinish, getFinish, expl
     </div>
 
     <div class="foot">
-      <p><sup>1</sup> Concept positioning. “First” claims are design goals for this concept and must be verified before any public use.</p>
       <p>Images are computer renderings of the concept model. Screen image simulated.</p>
       <p>${esc(PHONE.codename)} · ${esc(PHONE.version)} · Concept: prices, weights and battery life are engineering estimates, not quotes.
         Talo and tOS still need a trademark check.</p>
