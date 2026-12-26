@@ -130,7 +130,7 @@ scene(144, 216, (r) => {
   const front = word(); // the name starts behind the phone and closes up in front of it
   const flash = el(r, 'scene', '', { background: '#dfe8ff' });
   return async (f) => {
-    const u = ease(f, 7, 20), bye = ease(f, 35, 42);
+    const u = ease(f, 7, 20), bye = ease(f, 25, 32);
     [...back, ...front].forEach((w, i) => {
       w.style.transform = `translateX(${(i % 2 ? -1 : 1) * 96 * u}px) scale(${mix(1.05, 1, out(f, 0, 14))})`;
       w.style.opacity = i < 2 ? (f < 16 ? 1 : 0) : ease(f, 7, 15) * (1 - bye);
@@ -157,8 +157,8 @@ scene(216, 264, (r) => {
 scene(264, 312, (r) => {
   haze(r, 700, 500, 900, 700, 'rgba(50, 90, 190, 0.30)');
   const s = shot(r, 'lenses');
-  const a = type(r, 'h left', 'Three 50 MP\ncameras.', { top: 180, fontSize: 112 }, { from: 2, to: 25, leave: 5 });
-  const b = type(r, 'h left', 'One flat\nsurface.', { top: 180, fontSize: 112 }, { from: 25 });
+  const a = type(r, 'h left', 'Three 50 MP\ncameras.', { top: 180, fontSize: 112 }, { from: 0, to: 28, leave: 4, gap: 1, len: 8 });
+  const b = type(r, 'h left', 'One flat\nsurface.', { top: 180, fontSize: 112 }, { from: 28, gap: 1, len: 8 });
   return async (f) => { a.go(f); b.go(f); await s.go(f, { zoom: 1.02, y: 120 }); };
 });
 
