@@ -10,7 +10,7 @@ import wave
 import numpy as np
 from scipy.signal import butter, fftconvolve, sosfilt
 
-SR, FPS, LEN = 48000, 24, 1392
+SR, FPS, LEN = 48000, 24, 1440
 N = int(SR * (LEN / FPS + 0.0))
 rng = np.random.default_rng(11)
 at = lambda f: int(f / FPS * SR)
@@ -307,7 +307,7 @@ mix[a:b] = mix[a:b] * (1 - fade) + thin * fade
 mix = mix[:N]
 mix = np.stack([filt(mix[:, c], 28, 'high') for c in (0, 1)], 1)
 mix = np.tanh(mix * 0.86 / np.percentile(np.abs(mix), 99.7))
-mix[-SR:] *= np.linspace(1, 0, SR)[:, None] ** 1.2
+mix[-SR:] *= np.linspace(1, 0, SR)[:, None]
 mix *= 0.93 / np.abs(mix).max()
 with wave.open(sys.argv[1], 'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)

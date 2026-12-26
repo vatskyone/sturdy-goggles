@@ -1,5 +1,5 @@
 // Talo launch film: every frame is a pure function of its number. capture.mjs calls film(f) and photographs the stage.
-export const LENGTH = 1392; // 58 s at 24 fps; 120 BPM, so a beat is 12 frames and a bar 48
+export const LENGTH = 1440; // 60 s at 24 fps; 120 BPM, so a beat is 12 frames and a bar 48
 const W = 1080, H = 1920;
 const stage = document.getElementById('stage');
 
@@ -116,7 +116,7 @@ scene(96, 144, (r) => {
   const l = lines(r);
   const a = l.path('M 372 800 H 470', '#8fb0ff'), b = l.path('M 708 800 H 610', '#8fb0ff');
   const n = type(r, 'num left', '10.3', { top: 640, right: 'auto', left: 74, fontSize: 150 }, { from: 4 });
-  const m = type(r, 'num left', 'mm', { top: 640, left: 724, fontSize: 150 }, { from: 8 });
+  const m = type(r, 'num left', 'mm', { top: 640, left: 696, fontSize: 150 }, { from: 8 });
   const c = type(r, 'h', 'Completely', { top: 1070, left: 0, right: 'auto', width: 450, padding: 0, fontSize: 80, textAlign: 'right' }, { from: 20 });
   const d = type(r, 'h', 'flat.', { top: 1070, left: 636, padding: 0, fontSize: 80, textAlign: 'left' }, { from: 24 });
   return async (f) => { [n, m, c, d].forEach((x) => x.go(f)); a.draw(out(f, 4, 18)); b.draw(out(f, 4, 18)); await s.go(f); };
@@ -306,7 +306,7 @@ scene(720, 912, (r) => {
   return async (f) => {
     [t1, s1, s2, t2, s3].forEach((x) => x.go(f));
     const up = out(f, 0, 18);
-    p.style.transform = `translateY(${mix(1400, 330, up)}px) scale(${mix(0.98, 1.05, f / 192)})`;
+    p.style.transform = `translateY(${mix(1400, 385, up)}px) scale(${mix(0.98, 1.05, f / 192)})`;
     const n = Math.round(TEXT.length * clamp((f - 10) / 26));
     ask.style.opacity = out(f, 6, 14); ask.innerHTML = TEXT.slice(0, n) + (f < 44 ? '<span style="opacity:.6">|</span>' : '') + `<span style="opacity:0">${TEXT.slice(n)}</span>`;
     const pu = out(f, 36, 48);
@@ -390,7 +390,7 @@ scene(1008, 1104, (r) => {
     T(2, 2, '7<small>years</small>', 'of security updates'),
   ];
   return async (f) => {
-    tiles.forEach((t, i) => { const u = out(f, i * 1.7, i * 1.7 + 16); t.style.opacity = u; t.style.transform = `translateY(${(1 - u) * 130}px) scale(${mix(0.92, 1, u)})`; });
+    tiles.forEach((t, i) => { const u = out(f, i * 1.5 - 5, i * 1.5 + 11); t.style.opacity = u; t.style.transform = `translateY(${(1 - u) * 130}px) scale(${mix(0.92, 1, u)})`; });
     g.style.transform = `scale(${mix(1, 1.02, f / 96) * mix(1, 0.86, ease(f, 88, 96))})`; g.style.opacity = 1 - ease(f, 89, 96);
   };
 });
@@ -417,13 +417,13 @@ scene(1224, 1296, (r) => {
   return async (f) => { a.go(f); b.go(f); flash.style.opacity = f < 7 ? 0.7 * (1 - out(f, 0, 7, 2)) : 0; await s.go(f, { y: 130, zoom: mix(1.05, 1, out(f, 0, 12)) }); };
 });
 
-scene(1296, 1392, (r) => {
+scene(1296, 1440, (r) => {
   const a = type(r, 'h', '<span class="silver">Talo</span>', { top: 790, fontSize: 210 }, { from: 0, len: 22, rise: 0 });
   const b = type(r, 's', 'Build it for $499', { top: 1046, fontSize: 64, color: '#e6e8ee' }, { from: 14 });
-  const c = type(r, '', 'Estimated cost to make one phone at 500,000 a year:\nparts, assembly, testing, licences and packaging. Not a retail price.\nDesign concept. Images and interface are simulated.\nTalo and tOS are working names.', {}, { from: 26, gap: 0 });
+  const c = type(r, '', 'Estimated cost to make one phone at 500,000 a year:\nparts, assembly, testing, licences and packaging. Not a retail price.\nDesign concept. Images and interface are simulated.\nTalo and tOS are working names.', {}, { from: 22, gap: 0 });
   c.className = 'fine';
   const k = el(r, 'scene', '', { background: '#000' });
-  return async (f) => { [a, b, c].forEach((x) => x.go(f)); k.style.opacity = ease(f, 80, 95); };
+  return async (f) => { [a, b, c].forEach((x) => x.go(f)); k.style.opacity = ease(f, 128, 142); };
 });
 
 for (const s of scenes) { s.root = el(stage, 'scene', '', { display: 'none' }); s.go = s.build(s.root); }
