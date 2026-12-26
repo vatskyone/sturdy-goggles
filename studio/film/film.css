@@ -62,4 +62,4 @@ svg.draw { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow
 .tile span { position: relative; font-weight: 480; font-size: 34px; line-height: 1.2; letter-spacing: -0.015em; color: #a6a9b3; margin-top: 12px; }
 .tile img { position: absolute; }
 
-.fine { position: absolute; left: 0; right: 0; bottom: 330px; text-align: center; font-weight: 460; font-size: 32px; line-height: 1.4; color: #7c7f89; letter-spacing: -0.008em; padding: 0 120px; }
+.fine { position: absolute; left: 0; right: 0; bottom: 330px; text-align: center; font-weight: 460; font-size: 31px; line-height: 1.45; color: #8b8e98; letter-spacing: -0.008em; padding: 0 60px; }

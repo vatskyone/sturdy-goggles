@@ -144,7 +144,7 @@ scene(144, 216, (r) => {
 scene(216, 264, (r) => {
   const looks = [['Burgundy', '#ffe9ea', 'rgba(150, 24, 48, 0.42)'], ['Ivory', '#5c5344', 'rgba(190, 172, 138, 0.34)'], ['Midnight', '#e6edff', 'rgba(40, 80, 190, 0.42)']];
   const hz = looks.map(([, , c]) => haze(r, 540, 900, 1100, 1700, c));
-  const s = shot(r, 'finishes');
+  const s = shot(r, 'finishes', { bloom: 0.2 });
   const t = looks.map(([n, c], i) => type(r, 'h', n, { top: 1230, fontSize: 142, color: c }, { from: i * 16, to: (i + 1) * 16, leave: 0, len: 9, rise: 30 }));
   return async (f) => {
     const k = Math.min(2, Math.floor(f / 16));
@@ -191,9 +191,9 @@ scene(360, 408, (r) => {
 scene(408, 504, (r) => {
   haze(r, 540, 960, 1000, 1300, 'rgba(48, 74, 150, 0.26)');
   const s = shot(r, 'teardown', { bloom: 0.24 });
-  const a = type(r, 'h', '50 parts.', { top: 176, fontSize: 124 }, { from: 14 });
-  const b = type(r, 'h', 'No dead space.', { top: 1640, fontSize: 104 }, { from: 48 });
-  return async (f) => { a.go(f); b.go(f); await s.go(f); };
+  const a = type(r, 'h', '50 parts.', { top: 130, fontSize: 124 }, { from: 14 });
+  const b = type(r, 'h', 'No dead space.', { top: 1690, fontSize: 104 }, { from: 48 });
+  return async (f) => { a.go(f); b.go(f); await s.go(f, { y: 40 }); };
 });
 
 scene(504, 576, (r) => {
@@ -254,11 +254,11 @@ scene(672, 720, (r) => {
   haze(r, 540, 1050, 1000, 1100, 'rgba(210, 110, 50, 0.24)');
   const s = shot(r, 'power');
   const n = el(r, 'l num', '', { top: 200, fontSize: 280 });
-  const b = type(r, 'h', '65 W wired.\n15 W Qi2 wireless.', { top: 1520, fontSize: 84 }, { from: 18, gap: 4 });
+  const b = type(r, 'h', '65 W wired.\n15 W Qi2 wireless.', { top: 1570, fontSize: 84 }, { from: 12, gap: 2, len: 9 });
   return async (f) => {
     const v = Math.round(6000 * out(f, 0, 16, 3) / 10) * 10;
     n.innerHTML = `${v}<small>mAh</small>`; n.style.opacity = out(f, 0, 6);
-    b.go(f); await s.go(f, { y: 40 });
+    b.go(f); await s.go(f, { y: 70 });
   };
 });
 
@@ -337,7 +337,7 @@ scene(720, 912, (r) => {
   };
 });
 
-const JACK = [582, 950];
+const JACK = [532, 950];
 scene(912, 960, (r) => {
   haze(r, 540, 950, 1100, 900, BLUE);
   const s = shot(r, 'jack');
@@ -345,7 +345,7 @@ scene(912, 960, (r) => {
   const rings = [0, 1, 2, 3].map(() => { const c = l.path(`M ${JACK[0]} ${JACK[1]} m -60 0 a 60 60 0 1 0 120 0 a 60 60 0 1 0 -120 0`, '#a9c1ff', 3); c.style.transformOrigin = `${JACK[0]}px ${JACK[1]}px`; return c; });
   const a = type(r, 'h', 'And yes,', { top: 330, fontSize: 124 }, { from: 2, to: 1e9 });
   const b = type(r, 'h', 'a headphone jack.', { top: 470, fontSize: 112 }, { from: 23, gap: 2, len: 9 });
-  const c = type(r, 's', '3.5 mm, with its own 130 dB audio chip', { top: 1500, fontSize: 46 }, { from: 28, gap: 1 });
+  const c = type(r, 's', '3.5 mm, with its own 130 dB audio chip', { top: 1500, fontSize: 46 }, { from: 26, gap: 0.5, len: 7 });
   return async (f) => {
     [a, b, c].forEach((x) => x.go(f));
     rings.forEach((q, i) => { const u = out(f, 24 + i * 3, 46 + i * 3, 2); q.style.opacity = f < 24 + i * 3 ? 0 : (1 - u) * 0.8; q.style.transform = `scale(${mix(0.9, 7 + i, u)})`; });
@@ -419,8 +419,8 @@ scene(1224, 1296, (r) => {
 
 scene(1296, 1392, (r) => {
   const a = type(r, 'h', '<span class="silver">Talo</span>', { top: 790, fontSize: 210 }, { from: 0, len: 22, rise: 0 });
-  const b = type(r, 's', 'From $799', { top: 1050, fontSize: 48, color: '#d5d7df' }, { from: 14 });
-  const c = type(r, '', 'Design concept. Images and interface are simulated.\nTalo and tOS are working names.', {}, { from: 26, gap: 0 });
+  const b = type(r, 's', 'Build it for $499', { top: 1046, fontSize: 64, color: '#e6e8ee' }, { from: 14 });
+  const c = type(r, '', 'Estimated cost to make one phone at 500,000 a year:\nparts, assembly, testing, licences and packaging. Not a retail price.\nDesign concept. Images and interface are simulated.\nTalo and tOS are working names.', {}, { from: 26, gap: 0 });
   c.className = 'fine';
   const k = el(r, 'scene', '', { background: '#000' });
   return async (f) => { [a, b, c].forEach((x) => x.go(f)); k.style.opacity = ease(f, 80, 95); };
