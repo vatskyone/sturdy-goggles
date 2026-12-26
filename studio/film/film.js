@@ -1,6 +1,6 @@
 // Talo launch film: every frame is a pure function of its number. capture.mjs calls film(f) and photographs the stage.
 export const LENGTH = 1440; // 60 s at 24 fps; 120 BPM, so a beat is 12 frames and a bar 48
-const W = 1080, H = 1920;
+const W = 1080, H = 1920, DPR = window.devicePixelRatio; // laid out at 1080 × 1920; a ratio of 2 gives 4K
 const stage = document.getElementById('stage');
 
 // ── Helpers ──────────────────────────────────────────────────────────────
@@ -32,13 +32,13 @@ const image = (src) => {
 /** A rendered shot: draws frame n, plus a soft bloom of its highlights. */
 function shot(parent, name, { bloom = 0.32, blur = 26 } = {}) {
   const c = document.createElement('canvas');
-  c.className = 'shot'; c.width = W; c.height = H;
+  c.className = 'shot'; c.width = W * DPR; c.height = H * DPR;
   parent.append(c);
   const g = c.getContext('2d');
   g.imageSmoothingQuality = 'high';
   c.go = async (n, { alpha = 1, zoom = 1, x = 0, y = 0, clip = null } = {}) => {
     const img = await image(`/fr/${name}/${pad(n)}.webp`);
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.filter = 'none';
     g.clearRect(0, 0, W, H);
     g.save();
@@ -48,7 +48,7 @@ function shot(parent, name, { bloom = 0.32, blur = 26 } = {}) {
     g.drawImage(img, 0, 0, W, H);
     if (bloom) {
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha * bloom;
-      g.filter = `blur(${blur}px) contrast(1.5) brightness(0.75)`;
+      g.filter = `blur(${blur * DPR}px) contrast(1.5) brightness(0.75)`;
       g.drawImage(img, 0, 0, W, H);
     }
     g.restore();

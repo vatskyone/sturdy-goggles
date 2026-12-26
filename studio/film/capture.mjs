@@ -1,4 +1,4 @@
-// node studio/film/capture.mjs <frames dir> <out dir> [--range a-b] [--step n] [--list f,f,…] [--missing]
+// node studio/film/capture.mjs <frames dir> <out dir> [--range a-b] [--step n] [--list f,f,…] [--dpr 2 for 4K]
 // Photographs the edit frame by frame. <frames dir> holds the shots from studio/film.py.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -26,7 +26,7 @@ const server = http.createServer((q, r) => {
 await new Promise((k) => server.once('listening', k));
 fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch();
-const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
+const p = await b.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: +(opt('--dpr') || 1) });
 const errors = [];
 p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 await p.goto(`http://localhost:${server.address().port}/`);
